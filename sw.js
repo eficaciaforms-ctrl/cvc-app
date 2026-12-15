@@ -29,8 +29,8 @@ self.addEventListener('fetch', e => {
     // RED PRIMERO: siempre trae la última versión; si no hay señal, usa la guardada.
     e.respondWith(
       fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return res; })
-        .catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res; })
+        .catch(() => caches.match(req).then(r => r || caches.match('./index.html')).then(r => r || caches.match('./')))
     );
     return;
   }
