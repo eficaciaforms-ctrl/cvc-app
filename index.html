@@ -1243,7 +1243,9 @@ function iniciarScouting(){
   const players=PARTIDO.roster.map(j=>({num:j.dorsal||'',name:j.nombre,pos:POS_SEVA[j.posicion]||'Punta'}));
   const handoff={players,meta:{rival,cat,fecha:PARTIDO.fecha,categoriaId:PARTIDO.catId||''},histUrl:LS.api,token:LS.token,club:'CVC'};
   try{ localStorage.setItem('cvc_seva_handoff',JSON.stringify(handoff)); }catch(e){}
-  const url=(STATE.config&&STATE.config.sevaUrl)||'../SEVAApp/';
+  // SEVA vive en el mismo repo (seva.html). Solo usa una URL externa si el admin puso una https.
+  let url='seva.html';
+  if(STATE.config && STATE.config.sevaUrl && /^https?:/i.test(STATE.config.sevaUrl)) url=STATE.config.sevaUrl;
   const m=$('#main');
   m.innerHTML=`<div class="card" style="padding:9px 12px;margin-bottom:8px"><div class="row">
       <button class="btn ghost sm" onclick="irA('partido')">‹ Terminar scouting</button>
