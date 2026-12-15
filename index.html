@@ -247,8 +247,14 @@
 /*  CVC PWA — app.js (incluida en index.html)                                 */
 /* ========================================================================== */
 
+/* ⬇⬇⬇  PEGA AQUÍ tu URL del Web App de Apps Script (la que termina en /exec)  ⬇⬇⬇
+   Con esto NADIE tendrá que ingresar la URL: entran directo al login.
+   Déjala vacía ("") solo si quieres que cada dispositivo la pida la primera vez. */
+const API_URL = "";
+/* ⬆⬆⬆  ------------------------------------------------------------------  ⬆⬆⬆ */
+
 const LS = {
-  get api(){return localStorage.getItem('cvc_api')||''},
+  get api(){return API_URL || localStorage.getItem('cvc_api')||''},
   set api(v){localStorage.setItem('cvc_api',v)},
   get token(){return localStorage.getItem('cvc_token')||''},
   set token(v){v?localStorage.setItem('cvc_token',v):localStorage.removeItem('cvc_token')},
