@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A5B">
+<title>CVC · Cultural Voleibol Club</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --primary:#1B2A5B; --primary-d:#121d40; --accent:#E63946;
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1a1f2e; --muted:#6b7280;
+    --line:#e5e8f0; --ok:#1a8a4e; --warn:#d98a00; --bad:#d32f2f; --info:#2563eb;
+    --radius:16px; --shadow:0 2px 14px rgba(20,30,60,.08);
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    font-size:16px;line-height:1.45;overscroll-behavior-y:none}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:16px;width:100%;padding:12px 14px;
+    border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 5px 2px}
+  .field{margin-bottom:13px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    background:var(--primary);color:#fff;border:0;border-radius:12px;padding:13px 18px;
+    font-weight:700;font-size:15px;transition:filter .15s}
+  .btn:active{filter:brightness(.9)}
+  .btn.block{width:100%}
+  .btn.ghost{background:#eef1f8;color:var(--primary)}
+  .btn.accent{background:var(--accent)}
+  .btn.sm{padding:8px 12px;font-size:13px;border-radius:10px}
+  .btn.danger{background:#fff;color:var(--bad);border:1px solid #f3c9c9}
+  .btn:disabled{opacity:.5}
+  .link{color:var(--primary);font-weight:700;text-decoration:none;background:none;border:0;font-size:14px}
+  .center{text-align:center}
+  .muted{color:var(--muted)}
+  .sm{font-size:13px}
+  .xs{font-size:12px}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  .grow{flex:1}
+  .right{margin-left:auto}
+  .hide{display:none!important}
+
+  /* Layout */
+  #app{min-height:100vh;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:40;background:var(--primary);color:#fff;
+    padding:14px 16px;display:flex;align-items:center;gap:12px;
+    box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .topbar .logo{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;overflow:hidden}
+  .topbar .logo img{width:100%;height:100%;object-fit:cover}
+  .topbar h1{font-size:16px;margin:0;font-weight:800;letter-spacing:.3px}
+  .topbar .sub{font-size:11px;opacity:.8;font-weight:500}
+  main{flex:1;padding:16px 16px calc(84px + var(--safe-b));max-width:720px;margin:0 auto;width:100%}
+
+  /* Bottom nav */
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:#fff;
+    border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + var(--safe-b));
+    max-width:720px;margin:0 auto}
+  .nav button{flex:1;background:none;border:0;color:var(--muted);font-size:10.5px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px}
+  .nav button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .nav button.active{color:var(--primary)}
+  .nav button.active svg{stroke:var(--primary)}
+
+  /* Cards */
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .card h2.icon{display:flex;align-items:center;gap:8px}
+  .section-title{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--muted);margin:22px 2px 10px}
+
+  .stat{display:flex;flex-direction:column;gap:2px}
+  .stat .n{font-size:26px;font-weight:800;color:var(--primary);line-height:1}
+  .stat .l{font-size:12px;color:var(--muted);font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+    font-size:11px;font-weight:700;background:#eef1f8;color:var(--primary)}
+  .pill.ok{background:#e4f5ec;color:var(--ok)} .pill.warn{background:#fcf1dc;color:var(--warn)}
+  .pill.bad{background:#fbe6e6;color:var(--bad)} .pill.info{background:#e6effd;color:var(--info)}
+  .pill.gray{background:#eef0f4;color:var(--muted)}
+
+  .listitem{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .listitem:last-child{border-bottom:0}
+  .listitem .av{width:40px;height:40px;border-radius:50%;background:var(--primary);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;font-size:14px}
+  .listitem .tt{font-weight:700;font-size:14px}
+  .listitem .ss{font-size:12px;color:var(--muted)}
+
+  /* Asistencia marcadores */
+  .att-opts{display:flex;gap:6px}
+  .att-opts button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:9px 0;font-size:12px;font-weight:700;color:var(--muted)}
+  .att-opts button.sel[data-e="presente"]{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .att-opts button.sel[data-e="tarde"]{background:var(--warn);color:#fff;border-color:var(--warn)}
+  .att-opts button.sel[data-e="falta"]{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .att-opts button.sel[data-e="justificada"]{background:var(--info);color:#fff;border-color:var(--info)}
+
+  /* Calendario */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-dow{font-size:10px;font-weight:700;color:var(--muted);text-align:center;padding:3px 0}
+  .cal-day{aspect-ratio:1;border-radius:9px;background:#f0f2f8;position:relative;padding:3px;
+    display:flex;flex-direction:column;align-items:flex-start;font-size:11px;overflow:hidden;cursor:pointer}
+  .cal-day .dn{font-weight:700;font-size:11px}
+  .cal-day.out{opacity:.35}
+  .cal-day .dots{position:absolute;bottom:3px;left:3px;right:3px;display:flex;gap:2px;flex-wrap:wrap}
+  .cal-day .dot{width:6px;height:6px;border-radius:50%}
+  .cal-day.today{outline:2px solid var(--primary)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:600}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  .timeline{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+  .tl-bar{display:flex;align-items:center;gap:8px}
+  .tl-bar .seg{height:22px;border-radius:6px;flex:1;display:flex;align-items:center;
+    padding:0 8px;color:#fff;font-size:11px;font-weight:700;overflow:hidden;white-space:nowrap}
+
+  /* Modal */
+  .ovl{position:fixed;inset:0;background:rgba(15,20,40,.5);z-index:100;display:flex;
+    align-items:flex-end;justify-content:center;padding:0}
+  .modal{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;
+    padding:18px 18px calc(18px + var(--safe-b));max-height:92vh;overflow:auto;
+    animation:up .22s ease}
+  @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal h3{margin:0 0 14px;font-size:17px}
+  .modal .mh{display:flex;align-items:center;margin-bottom:14px}
+  .modal .mh .x{margin-left:auto;background:#eef1f8;border:0;width:32px;height:32px;border-radius:50%;
+    font-size:18px;color:var(--muted)}
+
+  /* Toast */
+  #toast{position:fixed;bottom:calc(90px + var(--safe-b));left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;
+    z-index:200;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  #toast.show{opacity:1}
+  #toast.bad{background:var(--bad)} #toast.ok{background:var(--ok)}
+
+  /* Loader */
+  .spin{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--primary);
+    border-radius:50%;animation:sp .8s linear infinite;margin:30px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
+  .empty svg{width:46px;height:46px;stroke:var(--line);fill:none;stroke-width:1.6;margin-bottom:8px}
+
+  /* Auth */
+  .auth-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+    padding:24px;max-width:440px;margin:0 auto}
+  .brand{text-align:center;margin-bottom:26px}
+  .brand .b-logo{width:72px;height:72px;border-radius:20px;background:var(--primary);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:26px;margin:0 auto 12px;
+    box-shadow:var(--shadow);overflow:hidden}
+  .brand .b-logo img{width:100%;height:100%;object-fit:cover}
+  .brand h1{font-size:22px;margin:0}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:14px}
+  .tabs{display:flex;background:#eef1f8;border-radius:12px;padding:4px;margin-bottom:18px}
+  .tabs button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font-weight:700;
+    color:var(--muted);font-size:14px}
+  .tabs button.active{background:#fff;color:var(--primary);box-shadow:var(--shadow)}
+  .checkline{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .checkline input{width:auto}
+  .checkline .cl-t{font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script>
+/* ========================================================================== */
+/*  CVC PWA — app.js (incluida en index.html)                                 */
+/* ========================================================================== */
+
+const LS = {
+  get api(){return localStorage.getItem('cvc_api')||''},
+  set api(v){localStorage.setItem('cvc_api',v)},
+  get token(){return localStorage.getItem('cvc_token')||''},
+  set token(v){v?localStorage.setItem('cvc_token',v):localStorage.removeItem('cvc_token')},
+  get device(){ let d=localStorage.getItem('cvc_device');
+    if(!d){ d=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('dev-'+Date.now()+'-'+Math.random().toString(16).slice(2));
+      localStorage.setItem('cvc_device',d); } return d; },
+};
+
+/* Identidad del dispositivo (para el panel de seguridad del admin) */
+function plataformaDispositivo(){ const ua=navigator.userAgent;
+  if(/Android/i.test(ua))return'Android'; if(/iPhone|iPad|iPod/i.test(ua))return'iOS';
+  if(/Windows/i.test(ua))return'Windows'; if(/Macintosh|Mac OS/i.test(ua))return'macOS';
+  if(/Linux/i.test(ua))return'Linux'; return'Otro'; }
+function navegadorDispositivo(){ const ua=navigator.userAgent;
+  if(/Edg/i.test(ua))return'Edge'; if(/OPR|Opera/i.test(ua))return'Opera';
+  if(/Firefox/i.test(ua))return'Firefox'; if(/Chrome/i.test(ua))return'Chrome';
+  if(/Safari/i.test(ua))return'Safari'; return'Navegador'; }
+function deviceInfo(){ return { id:LS.device, etiqueta:plataformaDispositivo()+' · '+navegadorDispositivo(),
+  plataforma:plataformaDispositivo(), userAgent:navigator.userAgent }; }
+
+let STATE = { user:null, config:{}, categorias:[], vista:'inicio' };
+
+/* -------- API helper (POST text/plain para evitar preflight CORS) -------- */
+async function api(action, data={}){
+  if(!LS.api) throw new Error('No se configuró la URL del servidor.');
+  const res = await fetch(LS.api, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify({action, data, token: LS.token, device: deviceInfo()})
+  });
+  const out = await res.json();
+  if(out && out.authError){ LS.token=''; STATE.user=null; renderAuth(); throw new Error(out.error||'Sesión expirada'); }
+  return out;
+}
+
+/* -------- utilidades UI -------- */
+const $ = (s,el=document)=>el.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg, kind=''){ const t=$('#toast'); t.textContent=msg; t.className='show '+kind;
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='',2600); }
+function ini(nombre){ return String(nombre||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function hoy(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fmtFecha(f){ if(!f) return ''; const d=new Date(f); if(isNaN(d)) return f;
+  return d.toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'}); }
+function aplicarTema(){
+  const c=STATE.config||{};
+  if(c.temaPrimario){ document.documentElement.style.setProperty('--primary', c.temaPrimario);
+    document.documentElement.style.setProperty('--primary-d', sombra(c.temaPrimario));
+    const mt=document.querySelector('meta[name=theme-color]'); if(mt) mt.content=c.temaPrimario; }
+  if(c.temaAcento) document.documentElement.style.setProperty('--accent', c.temaAcento);
+}
+function sombra(hex){ try{let h=hex.replace('#','');let r=parseInt(h.slice(0,2),16)*.7,g=parseInt(h.slice(2,4),16)*.7,b=parseInt(h.slice(4,6),16)*.7;
+  return '#'+[r,g,b].map(x=>('0'+Math.round(x).toString(16)).slice(-2)).join('');}catch(e){return hex;} }
+
+/* -------- modal genérico -------- */
+function modal(titulo, htmlBody){
+  const root=$('#modal-root');
+  root.innerHTML=`<div class="ovl" id="ovl"><div class="modal"><div class="mh"><h3>${esc(titulo)}</h3>
+    <button class="x" onclick="cerrarModal()">×</button></div><div id="modal-body">${htmlBody}</div></div></div>`;
+  $('#ovl').addEventListener('click', e=>{ if(e.target.id==='ovl') cerrarModal(); });
+}
+function cerrarModal(){ $('#modal-root').innerHTML=''; }
+
+/* -------- exportar a Excel (SheetJS) -------- */
+function exportarExcel(filas, nombreArchivo, hoja='Datos'){
+  if(!filas || !filas.length){ toast('No hay datos para exportar','bad'); return; }
+  const ws = XLSX.utils.json_to_sheet(filas);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, hoja);
+  XLSX.writeFile(wb, nombreArchivo+'.xlsx');
+  toast('Excel descargado','ok');
+}
+
+/* ========================================================================== */
+/*  ARRANQUE                                                                  */
+/* ========================================================================== */
+async function boot(){
+  if(!LS.api){ renderSetup(); return; }
+  $('#root').innerHTML='<div class="spin"></div>';
+  try{
+    if(LS.token){
+      const s = await api('sesion');
+      if(s.ok){ STATE.user=s.usuario; STATE.config=s.config; aplicarTema(); await cargarCategorias(); renderApp(); return; }
+    }
+    renderAuth();
+  }catch(e){ renderSetup(e.message); }
+}
+async function cargarCategorias(){
+  try{ const r=await api('categoriasList'); STATE.categorias = r.ok? r.items : []; }catch(e){ STATE.categorias=[]; }
+}
+
+/* ========================================================================== */
+/*  PANTALLA: configuración de servidor                                       */
+/* ========================================================================== */
+function renderSetup(err){
+  $('#root').innerHTML=`<div class="auth-wrap">
+    <div class="brand"><div class="b-logo">CVC</div>
+      <h1>Configuración inicial</h1><p>Conecta la app con tu servidor</p></div>
+    <div class="card">
+      <p class="sm muted">Pega la <b>URL del Web App</b> de Google Apps Script (la que termina en <code>/exec</code>). Solo se pide una vez por dispositivo.</p>
+      <div class="field"><label>URL del servidor</label>
+        <input id="apiurl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(LS.api)}"></div>
+      ${err?`<p class="sm" style="color:var(--bad)">${esc(err)}</p>`:''}
+      <button class="btn block" onclick="guardarSetup()">Conectar</button>
+    </div>
+    <p class="center xs muted">¿No tienes la URL? Revisa la guía de despliegue (README).</p>
+  </div>`;
+}
+async function guardarSetup(){
+  const url = $('#apiurl').value.trim();
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){ toast('La URL debe terminar en /exec','bad'); return; }
+  $('#root').innerHTML='<div class="spin"></div>';
+  LS.api=url;
+  try{ const p=await api('ping'); if(!p || !p.ok){ throw new Error('El servidor respondió, pero no como se esperaba.'); }
+    boot();
+  }catch(e){ LS.api=''; renderSetup('No se pudo conectar: '+e.message); }
+}
+
+/* ========================================================================== */
+/*  PANTALLA: autenticación                                                   */
+/* ========================================================================== */
+let authTab='login';
+async function renderAuth(){
+  let init={}; try{ init=await api('estadoInicial'); if(init.config){STATE.config=init.config;aplicarTema();} }catch(e){}
+  const c=STATE.config||{};
+  const primerUso = init.primerUso;
+  const logo = c.logoUrl ? `<img src="${esc(c.logoUrl)}" alt="">` : esc(c.clubAbrev||'CVC');
+  $('#root').innerHTML=`<div class="auth-wrap">
+    <div class="brand"><div class="b-logo">${logo}</div>
+      <h1>${esc(c.clubNombre||'Cultural Voleibol Club')}</h1>
+      <p>Plataforma deportiva interna</p></div>
+    ${primerUso?`<div class="card" style="background:#e6effd;border:1px solid #cfe0fb">
+      <b class="sm" style="color:var(--info)">👋 Primer uso</b>
+      <p class="sm muted" style="margin:6px 0 0">No hay cuentas todavía. La <b>primera cuenta que crees será el administrador</b> con acceso total.</p></div>`:''}
+    <div class="tabs">
+      <button id="t-login" class="${authTab==='login'?'active':''}" onclick="setAuthTab('login')">Ingresar</button>
+      <button id="t-reg" class="${authTab==='registro'?'active':''}" onclick="setAuthTab('registro')">Crear cuenta</button>
+    </div>
+    <div class="card" id="auth-body"></div>
+    <p class="center"><button class="link" onclick="setAuthTab('recuperar')">¿Olvidaste tu contraseña?</button></p>
+  </div>`;
+  pintarAuthBody();
+}
+function setAuthTab(t){ authTab=t; const l=$('#t-login'),r=$('#t-reg');
+  if(l&&r){ l.classList.toggle('active',t==='login'); r.classList.toggle('active',t==='registro'); }
+  pintarAuthBody(); }
+
+function pintarAuthBody(){
+  const b=$('#auth-body'); if(!b) return;
+  if(authTab==='login'){
+    b.innerHTML=`<div class="field"><label>Usuario</label><input id="l-user" autocapitalize="off" autocomplete="username"></div>
+      <div class="field"><label>Contraseña</label><input id="l-pass" type="password" autocomplete="current-password"></div>
+      <button class="btn block" onclick="doLogin()">Ingresar</button>`;
+  } else if(authTab==='registro'){
+    const opts=STATE.categorias.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+    b.innerHTML=`<div class="field"><label>Nombre completo</label><input id="r-nom"></div>
+      <div class="field"><label>Usuario</label><input id="r-user" autocapitalize="off"></div>
+      <div class="field"><label>Contraseña</label><input id="r-pass" type="password"></div>
+      <div class="field"><label>WhatsApp (opcional)</label><input id="r-tel" inputmode="tel" placeholder="51999888777"></div>
+      <div class="field"><label>Pregunta de seguridad (opcional)</label><input id="r-pq" placeholder="Ej: nombre de tu primera mascota"></div>
+      <div class="field"><label>Respuesta (opcional)</label><input id="r-pa"></div>
+      <button class="btn block" onclick="doRegistro()">Crear cuenta</button>`;
+  } else {
+    b.innerHTML=`<p class="sm muted">Pide tu <b>código de recuperación</b> al administrador del club, luego ingrésalo aquí con tu nueva contraseña.</p>
+      <div class="field"><label>Usuario</label><input id="rc-user" autocapitalize="off"></div>
+      <div class="field"><label>Código recibido</label><input id="rc-code" inputmode="numeric"></div>
+      <div class="field"><label>Nueva contraseña</label><input id="rc-pass" type="password"></div>
+      <button class="btn block" onclick="doRecuperar()">Restablecer contraseña</button>
+      <p class="center" style="margin-top:12px"><button class="link" onclick="setAuthTab('login')">Volver a ingresar</button></p>`;
+  }
+}
+async function doLogin(){
+  const usuario=$('#l-user').value.trim(), clave=$('#l-pass').value;
+  if(!usuario||!clave){ toast('Completa usuario y contraseña','bad'); return; }
+  try{ const r=await api('login',{usuario,clave});
+    if(!r.ok){ toast(r.error,'bad'); return; }
+    LS.token=r.token; STATE.user=r.usuario; STATE.config=r.config; aplicarTema();
+    await cargarCategorias(); renderApp();
+  }catch(e){ toast(e.message,'bad'); }
+}
+async function doRegistro(){
+  const data={ nombre:$('#r-nom').value.trim(), usuario:$('#r-user').value.trim(), clave:$('#r-pass').value,
+    telefono:$('#r-tel').value.trim(), preguntaSeg:$('#r-pq').value.trim(), respuesta:$('#r-pa').value.trim() };
+  if(!data.nombre||!data.usuario||!data.clave){ toast('Nombre, usuario y contraseña son obligatorios','bad'); return; }
+  try{ const r=await api('registrar',data);
+    if(!r.ok){ toast(r.error,'bad'); return; }
+    toast(r.mensaje,'ok'); setAuthTab('login'); renderAuth();
+  }catch(e){ toast(e.message,'bad'); }
+}
+async function doRecuperar(){
+  const data={ usuario:$('#rc-user').value.trim(), codigo:$('#rc-code').value.trim(), claveNueva:$('#rc-pass').value };
+  if(!data.usuario||!data.codigo||!data.claveNueva){ toast('Completa todos los campos','bad'); return; }
+  try{ const r=await api('recuperarValidar',data);
+    if(!r.ok){ toast(r.error,'bad'); return; }
+    toast(r.mensaje,'ok'); setAuthTab('login');
+  }catch(e){ toast(e.message,'bad'); }
+}
+
+/* ========================================================================== */
+/*  APP SHELL                                                                 */
+/* ========================================================================== */
+const ICONS={
+  inicio:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  asistencia:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>',
+  planes:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+  periodizacion:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  jugadoras:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  usuarios:'<path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/>',
+  mas:'<circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>'
+};
+function puedeVer(mod){ const u=STATE.user; if(!u) return false; if(u.esAdmin) return true; return (u.permisos||[]).indexOf(mod)>=0; }
+
+function renderApp(){
+  const u=STATE.user, c=STATE.config||{};
+  const logo = c.logoUrl ? `<img src="${esc(c.logoUrl)}" alt="">` : esc(c.clubAbrev||'CVC');
+  const nav=[];
+  nav.push(navBtn('inicio','Inicio'));
+  if(puedeVer('asistencia')) nav.push(navBtn('asistencia','Asistencia'));
+  if(puedeVer('planes')) nav.push(navBtn('planes','Planes'));
+  if(puedeVer('periodizacion')) nav.push(navBtn('periodizacion','Periodización'));
+  if(puedeVer('jugadoras')) nav.push(navBtn('jugadoras','Jugadoras'));
+  if(u.esAdmin) nav.push(navBtn('usuarios','Usuarios'));
+  nav.push(navBtn('mas','Más'));
+  // nav limitado a 5 visibles + Más agrupa el resto si hay muchos
+  $('#root').innerHTML=`<div id="app">
+    <div class="topbar"><div class="logo">${logo}</div>
+      <div><h1>${esc(c.clubAbrev||'CVC')}</h1><div class="sub">${esc(u.nombre)} · ${esc(u.rol)}</div></div></div>
+    <main id="main"></main>
+    <nav class="nav" id="nav">${nav.join('')}</nav>
+  </div>`;
+  irA(STATE.vista||'inicio');
+}
+function navBtn(v,label){ return `<button data-v="${v}" onclick="irA('${v}')">
+  <svg viewBox="0 0 24 24">${ICONS[v]||ICONS.mas}</svg>${label}</button>`; }
+function irA(v){
+  STATE.vista=v; cerrarModal();
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  const m=$('#main'); m.innerHTML='<div class="spin"></div>'; window.scrollTo(0,0);
+  ({inicio:vistaInicio,asistencia:vistaAsistencia,planes:vistaPlanes,periodizacion:vistaPeriodizacion,
+    jugadoras:vistaJugadoras,usuarios:vistaUsuarios,mas:vistaMas}[v]||vistaInicio)(m);
+}
+function selCategoria(id,onchange,incluirTodas){
+  const cats=STATE.categorias;
+  const opts=(incluirTodas?'<option value="">Todas las categorías</option>':'')+
+    cats.map(c=>`<option value="${c.id}" ${String(c.id)===String(id)?'selected':''}>${esc(c.nombre)}</option>`).join('');
+  return `<select onchange="${onchange}">${opts||'<option value="">— sin categorías —</option>'}</select>`;
+}
+
+/* ========================================================================== */
+/*  VISTA: INICIO (dashboard)                                                 */
+/* ========================================================================== */
+async function vistaInicio(m){
+  const u=STATE.user;
+  let eventos=[], proxEvt=[];
+  try{ if(puedeVer('periodizacion')){ const p=await api('periodizacionGet',{}); if(p.ok){
+    const hoyD=new Date(hoy());
+    proxEvt=(p.eventos||[]).filter(e=>new Date(e.fecha)>=hoyD).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).slice(0,5);
+  }}}catch(e){}
+  const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  const accesos=[];
+  if(puedeVer('asistencia')) accesos.push(acceso('asistencia','Tomar asistencia','var(--ok)'));
+  if(puedeVer('planes')) accesos.push(acceso('planes','Planes de trabajo','var(--info)'));
+  if(puedeVer('periodizacion')) accesos.push(acceso('periodizacion','Periodización','var(--accent)'));
+  if(puedeVer('jugadoras')) accesos.push(acceso('jugadoras','Jugadoras','var(--warn)'));
+
+  m.innerHTML=`
+    <div class="card" style="background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff">
+      <div class="sm" style="opacity:.85">Bienvenido</div>
+      <div style="font-size:20px;font-weight:800">${esc(u.nombre)}</div>
+      <div class="sm" style="opacity:.85;margin-top:2px">${esc(STATE.config.clubNombre||'CVC')}</div>
+    </div>
+    <div class="grid2">
+      <div class="card stat"><div class="n">${STATE.categorias.length}</div><div class="l">Categorías</div></div>
+      <div class="card stat"><div class="n">${proxEvt.length}</div><div class="l">Eventos próximos</div></div>
+    </div>
+    <div class="section-title">Accesos rápidos</div>
+    <div class="grid2">${accesos.join('')||'<p class="muted sm">Sin módulos asignados aún.</p>'}</div>
+    <div class="section-title">Próximos eventos</div>
+    <div class="card">
+      ${proxEvt.length? proxEvt.map(e=>`<div class="listitem">
+        <div class="av" style="background:${colorEvento(e.tipo)}">${esc((e.tipo||'?')[0].toUpperCase())}</div>
+        <div class="grow"><div class="tt">${esc(e.titulo||e.tipo)}</div>
+          <div class="ss">${esc(catMap[e.categoriaId]||'General')} · ${fmtFecha(e.fecha)}</div></div>
+        <span class="pill ${pillEvento(e.tipo)}">${esc(e.tipo)}</span></div>`).join('')
+        : emptyBox('No hay eventos programados')}
+    </div>`;
+}
+function acceso(v,txt,color){ return `<button class="card" style="text-align:left;border:0;border-left:4px solid ${color}"
+  onclick="irA('${v}')"><div style="font-weight:700;font-size:14px">${txt}</div>
+  <div class="xs muted">Abrir →</div></button>`; }
+function emptyBox(t){ return `<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg><div>${esc(t)}</div></div>`; }
+
+/* ========================================================================== */
+/*  VISTA: ASISTENCIA                                                         */
+/* ========================================================================== */
+let ASIS={fecha:hoy(),cat:'',lista:[]};
+async function vistaAsistencia(m){
+  if(!ASIS.cat && STATE.categorias[0]) ASIS.cat=String(STATE.categorias[0].id);
+  m.innerHTML=`
+    <div class="card">
+      <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.asistencia}</svg> Asistencia</h2>
+      <div class="row" style="gap:8px">
+        <div class="grow"><label>Categoría</label>${selCategoria(ASIS.cat,'cambiarAsisCat(this.value)')}</div>
+        <div><label>Fecha</label><input type="date" value="${ASIS.fecha}" onchange="cambiarAsisFecha(this.value)"></div>
+      </div>
+    </div>
+    <div id="asis-lista"></div>`;
+  cargarAsistencia();
+}
+function cambiarAsisCat(v){ ASIS.cat=v; cargarAsistencia(); }
+function cambiarAsisFecha(v){ ASIS.fecha=v; cargarAsistencia(); }
+async function cargarAsistencia(){
+  const cont=$('#asis-lista'); if(!cont) return;
+  if(!ASIS.cat){ cont.innerHTML='<div class="card">'+emptyBox('Crea una categoría primero')+'</div>'; return; }
+  cont.innerHTML='<div class="spin"></div>';
+  try{ const r=await api('asistenciaGet',{fecha:ASIS.fecha,categoriaId:ASIS.cat});
+    ASIS.lista=r.jugadoras||[];
+    if(!ASIS.lista.length){ cont.innerHTML='<div class="card">'+emptyBox('No hay jugadoras en esta categoría')+'</div>'; return; }
+    const estados=['presente','tarde','falta','justificada'];
+    const etq={presente:'Presente',tarde:'Tarde',falta:'Falta',justificada:'Justif.'};
+    cont.innerHTML=`<div class="card">
+      <div class="row" style="margin-bottom:6px"><b class="sm">${ASIS.lista.length} jugadoras</b>
+        <button class="link right" onclick="marcarTodas('presente')">Marcar todas presentes</button></div>
+      ${ASIS.lista.map((j,i)=>`<div style="padding:11px 0;border-bottom:1px solid var(--line)">
+        <div class="row"><div class="av" style="width:34px;height:34px;font-size:12px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800">${j.dorsal||ini(j.nombre)}</div>
+          <div class="grow"><div class="tt">${esc(j.nombre)}</div><div class="ss">${esc(j.posicion||'')}</div></div></div>
+        <div class="att-opts" style="margin-top:8px" data-i="${i}">
+          ${estados.map(e=>`<button data-e="${e}" class="${j.estado===e?'sel':''}" onclick="marcar(${i},'${e}')">${etq[e]}</button>`).join('')}
+        </div></div>`).join('')}
+      <div class="row" style="margin-top:14px">
+        <button class="btn grow" onclick="guardarAsistencia()">Guardar asistencia</button>
+        <button class="btn ghost sm" onclick="abrirReporteAsis()">Reporte</button>
+      </div>
+    </div>`;
+  }catch(e){ cont.innerHTML='<div class="card"><p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p></div>'; }
+}
+function marcar(i,e){ ASIS.lista[i].estado = ASIS.lista[i].estado===e?'':e;
+  const box=document.querySelector(`.att-opts[data-i="${i}"]`);
+  box.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.e===ASIS.lista[i].estado)); }
+function marcarTodas(e){ ASIS.lista.forEach(j=>j.estado=e);
+  document.querySelectorAll('.att-opts').forEach(box=>{const i=+box.dataset.i;
+    box.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b.dataset.e===ASIS.lista[i].estado));}); }
+async function guardarAsistencia(){
+  const marcas=ASIS.lista.map(j=>({jugadoraId:j.jugadoraId,estado:j.estado,observacion:j.observacion||''}));
+  try{ const r=await api('asistenciaGuardar',{fecha:ASIS.fecha,categoriaId:ASIS.cat,marcas});
+    toast(r.ok?r.mensaje:r.error, r.ok?'ok':'bad');
+  }catch(e){ toast(e.message,'bad'); }
+}
+function abrirReporteAsis(){
+  modal('Reporte de asistencia',`
+    <div class="field"><label>Categoría</label>${selCategoria(ASIS.cat,'',true)}</div>
+    <div class="row"><div class="grow"><label>Desde</label><input type="date" id="rp-d"></div>
+      <div class="grow"><label>Hasta</label><input type="date" id="rp-h" value="${hoy()}"></div></div>
+    <div id="rp-res" style="margin-top:12px"></div>
+    <button class="btn block" style="margin-top:12px" onclick="generarReporteAsis(this)">Generar reporte</button>`);
+}
+async function generarReporteAsis(btn){
+  const cat=$('#modal-body select').value, desde=$('#rp-d').value, hasta=$('#rp-h').value;
+  btn.disabled=true; btn.textContent='Generando…';
+  try{ const r=await api('asistenciaReporte',{categoriaId:cat,desde,hasta});
+    btn.disabled=false; btn.textContent='Descargar Excel';
+    const res=$('#rp-res');
+    if(!r.resumen.length){ res.innerHTML='<p class="sm muted">Sin registros en ese rango.</p>'; return; }
+    res.innerHTML=`<table style="width:100%;font-size:12px;border-collapse:collapse">
+      <tr style="text-align:left;color:var(--muted)"><th>Jugadora</th><th>Pres.</th><th>Tar.</th><th>Fal.</th><th>%</th></tr>
+      ${r.resumen.map(x=>`<tr style="border-top:1px solid var(--line)"><td>${esc(x.jugadora)}</td>
+        <td>${x.presente}</td><td>${x.tarde}</td><td>${x.falta}</td><td><b>${x.porcentaje}%</b></td></tr>`).join('')}</table>`;
+    btn.onclick=()=>{ exportarExcel(r.detalle.map(d=>({Fecha:d.fecha,Categoría:d.categoria,Jugadora:d.jugadora,Estado:d.estado,Observación:d.observacion})),'CVC_asistencia');
+      exportarExcel(r.resumen.map(x=>({Jugadora:x.jugadora,Categoría:x.categoria,Presentes:x.presente,Tarde:x.tarde,Faltas:x.falta,Justificadas:x.justificada,Total:x.total,'% Asistencia':x.porcentaje})),'CVC_asistencia_resumen','Resumen'); };
+  }catch(e){ btn.disabled=false; btn.textContent='Generar reporte'; toast(e.message,'bad'); }
+}
+
+/* ========================================================================== */
+/*  VISTA: PLANES                                                             */
+/* ========================================================================== */
+let PLAN={cat:''};
+async function vistaPlanes(m){
+  m.innerHTML=`<div class="card">
+    <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.planes}</svg> Planes de trabajo</h2>
+    <div class="row"><div class="grow">${selCategoria(PLAN.cat,'PLAN.cat=this.value;cargarPlanes()',true)}</div>
+      <button class="btn sm" onclick="editarPlan()">+ Nuevo</button></div></div>
+    <div id="planes-lista"></div>`;
+  cargarPlanes();
+}
+async function cargarPlanes(){
+  const cont=$('#planes-lista'); cont.innerHTML='<div class="spin"></div>';
+  try{ const r=await api('planesList',{categoriaId:PLAN.cat});
+    let items=(r.items||[]).sort((a,b)=>new Date(b.fecha||b.creado)-new Date(a.fecha||a.creado));
+    const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+    cont.innerHTML = items.length? items.map(p=>`<div class="card">
+      <div class="row"><div class="grow"><div class="tt" style="font-weight:800">${esc(p.titulo)}</div>
+        <div class="ss muted sm">${esc(catMap[p.categoriaId]||'')} · ${fmtFecha(p.fecha)}</div></div>
+        <button class="link" onclick="editarPlan(${p.id})">Editar</button></div>
+      ${p.objetivo?`<div class="sm" style="margin-top:8px"><b>Objetivo:</b> ${esc(p.objetivo)}</div>`:''}
+      ${p.contenido?`<div class="sm" style="margin-top:4px;white-space:pre-wrap">${esc(p.contenido)}</div>`:''}
+      ${p.archivoUrl?`<a class="btn ghost sm" style="margin-top:10px;display:inline-flex" href="${esc(p.archivoUrl)}" target="_blank">📎 ${esc(p.archivoNombre||'Ver archivo')}</a>`:''}
+      </div>`).join('') : '<div class="card">'+emptyBox('Sin planes registrados')+'</div>';
+    PLAN._items=items;
+    if(items.length) cont.insertAdjacentHTML('afterbegin',`<button class="btn ghost block sm" style="margin-bottom:12px" onclick="exportarPlanes()">⬇ Exportar a Excel</button>`);
+  }catch(e){ cont.innerHTML='<div class="card"><p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p></div>'; }
+}
+function exportarPlanes(){
+  const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  exportarExcel((PLAN._items||[]).map(p=>({Fecha:p.fecha,Categoría:catMap[p.categoriaId]||'',Título:p.titulo,Objetivo:p.objetivo,Contenido:p.contenido,Archivo:p.archivoUrl})),'CVC_planes');
+}
+async function editarPlan(id){
+  const p = id? (PLAN._items||[]).find(x=>String(x.id)===String(id)) : {};
+  modal(id?'Editar plan':'Nuevo plan',`
+    <div class="field"><label>Título</label><input id="p-tit" value="${esc(p.titulo||'')}"></div>
+    <div class="row"><div class="grow"><label>Categoría</label>${selCategoria(p.categoriaId||PLAN.cat,'')}</div>
+      <div class="grow"><label>Fecha</label><input type="date" id="p-fec" value="${esc(p.fecha||hoy())}"></div></div>
+    <div class="field"><label>Objetivo</label><input id="p-obj" value="${esc(p.objetivo||'')}"></div>
+    <div class="field"><label>Contenido / detalle</label><textarea id="p-con" rows="4">${esc(p.contenido||'')}</textarea></div>
+    <div class="field"><label>Adjuntar archivo (PDF, imagen, Excel…)</label><input type="file" id="p-file">
+      ${p.archivoUrl?`<div class="xs muted" style="margin-top:4px">Actual: <a href="${esc(p.archivoUrl)}" target="_blank">${esc(p.archivoNombre||'archivo')}</a></div>`:''}</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn grow" onclick="guardarPlan(${id||0},this)">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="eliminarPlan(${id})">Eliminar</button>`:''}
+    </div>`);
+}
+function fileToB64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); }); }
+async function guardarPlan(id,btn){
+  const data={ titulo:$('#p-tit').value.trim(), categoriaId:$('#modal-body select').value,
+    fecha:$('#p-fec').value, objetivo:$('#p-obj').value.trim(), contenido:$('#p-con').value.trim() };
+  if(id) data.id=id;
+  if(!data.titulo){ toast('Ponle un título','bad'); return; }
+  const f=$('#p-file').files[0];
+  btn.disabled=true; btn.textContent='Guardando…';
+  try{
+    if(f){ if(f.size>18*1024*1024){ toast('Archivo muy grande (máx 18 MB)','bad'); btn.disabled=false; btn.textContent='Guardar'; return; }
+      data.archivoBase64=await fileToB64(f); data.archivoNombre=f.name; data.archivoTipo=f.type; }
+    const r=await api('planGuardar',data);
+    toast(r.ok?r.mensaje:r.error, r.ok?'ok':'bad');
+    if(r.ok){ cerrarModal(); cargarPlanes(); }
+  }catch(e){ toast(e.message,'bad'); } finally{ btn.disabled=false; btn.textContent='Guardar'; }
+}
+async function eliminarPlan(id){ if(!confirm('¿Eliminar este plan?')) return;
+  const r=await api('planEliminar',{id}); toast(r.ok?'Eliminado':r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPlanes();} }
+
+/* ========================================================================== */
+/*  VISTA: PERIODIZACIÓN                                                      */
+/* ========================================================================== */
+let PER={cat:'',data:null,mes:new Date(hoy())};
+const TIPO_MICRO={ordinario:'#64748b',carga:'#2563eb',choque:'#E63946',activacion:'#1a8a4e',
+  competicion:'#d98a00',recuperacion:'#7c3aed',entrada:'#0891b2'};
+const TIPO_MESO={preparatorio:'#2563eb',acumulacion:'#0891b2',transformacion:'#7c3aed',
+  realizacion:'#d98a00',competitivo:'#E63946',transicion:'#64748b'};
+const TIPO_EVENTO={competencia:'#E63946',test:'#7c3aed',amistoso:'#d98a00',descanso:'#64748b',concentracion:'#0891b2',otro:'#2563eb'};
+function colorEvento(t){ return TIPO_EVENTO[String(t||'').toLowerCase()]||'#2563eb'; }
+function pillEvento(t){ t=String(t||'').toLowerCase(); return t==='competencia'?'bad':t==='test'?'info':'gray'; }
+
+async function vistaPeriodizacion(m){
+  if(!PER.cat && STATE.categorias[0]) PER.cat=String(STATE.categorias[0].id);
+  m.innerHTML=`<div class="card">
+    <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.periodizacion}</svg> Periodización</h2>
+    <div class="row"><div class="grow">${selCategoria(PER.cat,'PER.cat=this.value;cargarPeriodizacion()',true)}</div>
+      <button class="btn sm" onclick="exportarPeriodizacion()">⬇ Excel</button></div>
+    </div>
+    <div id="per-cont"><div class="spin"></div></div>`;
+  cargarPeriodizacion();
+}
+async function cargarPeriodizacion(){
+  const cont=$('#per-cont'); if(!cont) return; cont.innerHTML='<div class="spin"></div>';
+  try{ const r=await api('periodizacionGet',{categoriaId:PER.cat}); PER.data=r;
+    pintarPeriodizacion();
+  }catch(e){ cont.innerHTML='<p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p>'; }
+}
+function pintarPeriodizacion(){
+  const cont=$('#per-cont'); const d=PER.data; if(!d) return;
+  cont.innerHTML = calendarioHTML() + ciclosHTML();
+}
+
+/* --- Calendario mensual --- */
+function calendarioHTML(){
+  const d=PER.data; const mes=PER.mes;
+  const y=mes.getFullYear(), mo=mes.getMonth();
+  const first=new Date(y,mo,1); const start=new Date(first); start.setDate(1-((first.getDay()+6)%7)); // lunes
+  const dows=['L','M','M','J','V','S','D'];
+  const micros=d.microciclos||[], eventos=d.eventos||[];
+  let cells='';
+  for(let i=0;i<42;i++){ const day=new Date(start); day.setDate(start.getDate()+i);
+    const iso=day.toISOString().slice(0,10); const out=day.getMonth()!==mo;
+    const mic=micros.find(mi=>iso>=String(mi.fechaInicio).slice(0,10)&&iso<=String(mi.fechaFin).slice(0,10));
+    const evs=eventos.filter(e=>String(e.fecha).slice(0,10)===iso);
+    const bg=mic?(TIPO_MICRO[String(mic.tipo||'').toLowerCase()]||'#94a3b8')+'22':'';
+    const today=iso===hoy()?'today':'';
+    cells+=`<div class="cal-day ${out?'out':''} ${today}" style="${bg?`background:${bg}`:''}" onclick="detalleDia('${iso}')">
+      <span class="dn">${day.getDate()}</span>
+      <span class="dots">${evs.map(e=>`<span class="dot" style="background:${colorEvento(e.tipo)}"></span>`).join('')}</span></div>`;
+  }
+  const leyenda=Object.keys(TIPO_EVENTO).map(k=>`<span><i style="background:${TIPO_EVENTO[k]}"></i>${k}</span>`).join('');
+  return `<div class="card">
+    <div class="cal-head"><button class="btn ghost sm" onclick="mesNav(-1)">‹</button>
+      <b>${mes.toLocaleDateString('es-PE',{month:'long',year:'numeric'})}</b>
+      <button class="btn ghost sm" onclick="mesNav(1)">›</button></div>
+    <div class="cal-grid">${dows.map(x=>`<div class="cal-dow">${x}</div>`).join('')}${cells}</div>
+    <div class="legend">${leyenda}</div>
+    <button class="btn accent block sm" style="margin-top:12px" onclick="editarEvento()">+ Agregar evento / competencia</button>
+  </div>`;
+}
+function mesNav(n){ PER.mes=new Date(PER.mes.getFullYear(),PER.mes.getMonth()+n,1); pintarPeriodizacion(); }
+function detalleDia(iso){
+  const d=PER.data; const evs=(d.eventos||[]).filter(e=>String(e.fecha).slice(0,10)===iso);
+  const mic=(d.microciclos||[]).find(mi=>iso>=String(mi.fechaInicio).slice(0,10)&&iso<=String(mi.fechaFin).slice(0,10));
+  modal(fmtFecha(iso),`
+    ${mic?`<p class="sm"><span class="pill" style="background:${TIPO_MICRO[String(mic.tipo).toLowerCase()]||'#888'}22">Microciclo ${esc(mic.numero||'')} · ${esc(mic.tipo)}</span> ${esc(mic.objetivo||'')}</p>`:'<p class="sm muted">Sin microciclo asignado a este día.</p>'}
+    <div class="section-title" style="margin-top:14px">Eventos</div>
+    ${evs.length?evs.map(e=>`<div class="listitem"><div class="av" style="background:${colorEvento(e.tipo)}">${esc((e.tipo||'?')[0].toUpperCase())}</div>
+      <div class="grow"><div class="tt">${esc(e.titulo||e.tipo)}</div><div class="ss">${esc(e.detalle||'')}</div></div>
+      <button class="link" onclick="editarEvento(${e.id})">Editar</button></div>`).join(''):'<p class="sm muted">Ninguno.</p>'}
+    <button class="btn accent block sm" style="margin-top:12px" onclick="editarEvento(0,'${iso}')">+ Agregar evento este día</button>`);
+}
+
+/* --- Ciclos (macro/meso/micro) --- */
+function ciclosHTML(){
+  const d=PER.data;
+  const macros=d.macrociclos||[];
+  let h=`<div class="row" style="margin:4px 2px 10px"><b class="section-title" style="margin:0">Macrociclos</b>
+    <button class="btn sm right" onclick="editarMacro()">+ Macrociclo</button></div>`;
+  if(!macros.length) return h+'<div class="card">'+emptyBox('Aún no hay macrociclos. Crea uno para empezar tu planificación.')+'</div>';
+  macros.forEach(ma=>{
+    const mesos=(d.mesociclos||[]).filter(me=>String(me.macrocicloId)===String(ma.id)).sort((a,b)=>(a.orden||0)-(b.orden||0));
+    h+=`<div class="card">
+      <div class="row"><div class="grow"><div class="tt" style="font-weight:800">${esc(ma.nombre)}</div>
+        <div class="ss muted">${esc(ma.temporada||'')} · ${fmtFecha(ma.fechaInicio)} → ${fmtFecha(ma.fechaFin)}</div></div>
+        <button class="link" onclick="editarMacro(${ma.id})">⚙</button></div>
+      ${ma.descripcion?`<div class="sm muted" style="margin-top:4px">${esc(ma.descripcion)}</div>`:''}
+      <div style="margin-top:10px">`;
+    mesos.forEach(me=>{
+      const micros=(d.microciclos||[]).filter(mi=>String(mi.mesocicloId)===String(me.id)).sort((a,b)=>new Date(a.fechaInicio)-new Date(b.fechaInicio));
+      h+=`<div style="border-left:3px solid ${TIPO_MESO[String(me.tipo||'').toLowerCase()]||'#888'};padding:6px 0 6px 10px;margin-bottom:8px">
+        <div class="row"><div class="grow"><b class="sm">${esc(me.nombre)}</b>
+          <span class="pill gray" style="margin-left:6px">${esc(me.tipo||'')}</span></div>
+          <button class="link xs" onclick="editarMeso(${ma.id},${me.id})">editar</button></div>
+        <div class="xs muted">${fmtFecha(me.fechaInicio)} → ${fmtFecha(me.fechaFin)} ${me.objetivo?'· '+esc(me.objetivo):''}</div>
+        ${micros.length?`<div class="timeline">${micros.map(mi=>`<div class="tl-bar">
+          <div class="seg" style="background:${TIPO_MICRO[String(mi.tipo||'').toLowerCase()]||'#888'}" onclick="editarMicro(${me.id},${mi.id})">
+            MC${esc(mi.numero||'')} · ${esc(mi.tipo||'')} · ${fmtFechaCorta(mi.fechaInicio)}-${fmtFechaCorta(mi.fechaFin)}</div></div>`).join('')}</div>`:''}
+        <button class="link xs" style="margin-top:4px" onclick="editarMicro(${me.id})">+ microciclo</button></div>`;
+    });
+    h+=`<button class="btn ghost sm block" onclick="editarMeso(${ma.id})">+ Mesociclo</button></div></div>`;
+  });
+  return h;
+}
+function fmtFechaCorta(f){ if(!f) return ''; const d=new Date(f); if(isNaN(d)) return f; return d.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'}); }
+
+function editarMacro(id){
+  const ma=id?(PER.data.macrociclos||[]).find(x=>String(x.id)===String(id)):{};
+  modal(id?'Editar macrociclo':'Nuevo macrociclo',`
+    <div class="field"><label>Nombre</label><input id="ma-nom" value="${esc(ma.nombre||'')}" placeholder="Ej: Temporada 2026"></div>
+    <div class="field"><label>Temporada</label><input id="ma-temp" value="${esc(ma.temporada||'')}" placeholder="2026"></div>
+    <div class="field"><label>Categoría</label>${selCategoria(ma.categoriaId||PER.cat,'')}</div>
+    <div class="row"><div class="grow"><label>Inicio</label><input type="date" id="ma-ini" value="${esc((ma.fechaInicio||'').slice(0,10))}"></div>
+      <div class="grow"><label>Fin</label><input type="date" id="ma-fin" value="${esc((ma.fechaFin||'').slice(0,10))}"></div></div>
+    <div class="field"><label>Descripción</label><textarea id="ma-desc" rows="2">${esc(ma.descripcion||'')}</textarea></div>
+    <div class="row"><button class="btn grow" onclick="guardarMacro(${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="borrarCiclo('macroEliminar',${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarMacro(id){
+  const data={nombre:$('#ma-nom').value.trim(),temporada:$('#ma-temp').value.trim(),categoriaId:$('#modal-body select').value,
+    fechaInicio:$('#ma-ini').value,fechaFin:$('#ma-fin').value,descripcion:$('#ma-desc').value.trim()};
+  if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
+  const r=await api('macroGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPeriodizacion();}
+}
+function editarMeso(macroId,id){
+  const me=id?(PER.data.mesociclos||[]).find(x=>String(x.id)===String(id)):{};
+  const tipos=['preparatorio','acumulacion','transformacion','realizacion','competitivo','transicion'];
+  modal(id?'Editar mesociclo':'Nuevo mesociclo',`
+    <div class="field"><label>Nombre</label><input id="me-nom" value="${esc(me.nombre||'')}" placeholder="Ej: Mesociclo 1"></div>
+    <div class="field"><label>Tipo</label><select id="me-tipo">${tipos.map(t=>`<option ${me.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="row"><div class="grow"><label>Inicio</label><input type="date" id="me-ini" value="${esc((me.fechaInicio||'').slice(0,10))}"></div>
+      <div class="grow"><label>Fin</label><input type="date" id="me-fin" value="${esc((me.fechaFin||'').slice(0,10))}"></div></div>
+    <div class="row"><div><label>Orden</label><input type="number" id="me-ord" value="${esc(me.orden||1)}" style="width:80px"></div>
+      <div class="grow"><label>Objetivo</label><input id="me-obj" value="${esc(me.objetivo||'')}"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn grow" onclick="guardarMeso(${macroId},${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="borrarCiclo('mesoEliminar',${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarMeso(macroId,id){
+  const data={macrocicloId:macroId,nombre:$('#me-nom').value.trim(),tipo:$('#me-tipo').value,
+    fechaInicio:$('#me-ini').value,fechaFin:$('#me-fin').value,orden:+$('#me-ord').value||1,objetivo:$('#me-obj').value.trim()};
+  if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
+  const r=await api('mesoGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPeriodizacion();}
+}
+function editarMicro(mesoId,id){
+  const mi=id?(PER.data.microciclos||[]).find(x=>String(x.id)===String(id)):{};
+  const tipos=['ordinario','carga','choque','activacion','competicion','recuperacion','entrada'];
+  modal(id?'Editar microciclo':'Nuevo microciclo',`
+    <div class="row"><div><label>Nº</label><input type="number" id="mi-num" value="${esc(mi.numero||1)}" style="width:80px"></div>
+      <div class="grow"><label>Tipo</label><select id="mi-tipo">${tipos.map(t=>`<option ${mi.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
+    <div class="row"><div class="grow"><label>Inicio</label><input type="date" id="mi-ini" value="${esc((mi.fechaInicio||'').slice(0,10))}"></div>
+      <div class="grow"><label>Fin</label><input type="date" id="mi-fin" value="${esc((mi.fechaFin||'').slice(0,10))}"></div></div>
+    <div class="row"><div><label>Carga (1-10)</label><input type="number" id="mi-carga" min="1" max="10" value="${esc(mi.carga||'')}" style="width:100px"></div>
+      <div class="grow"><label>Objetivo</label><input id="mi-obj" value="${esc(mi.objetivo||'')}"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn grow" onclick="guardarMicro(${mesoId},${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="borrarCiclo('microEliminar',${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarMicro(mesoId,id){
+  const data={mesocicloId:mesoId,numero:+$('#mi-num').value||1,tipo:$('#mi-tipo').value,
+    fechaInicio:$('#mi-ini').value,fechaFin:$('#mi-fin').value,carga:$('#mi-carga').value,objetivo:$('#mi-obj').value.trim()};
+  if(id)data.id=id;
+  const r=await api('microGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPeriodizacion();}
+}
+function editarEvento(id,fecha){
+  const e=id?(PER.data.eventos||[]).find(x=>String(x.id)===String(id)):{};
+  const tipos=['competencia','test','amistoso','descanso','concentracion','otro'];
+  modal(id?'Editar evento':'Nuevo evento',`
+    <div class="field"><label>Tipo</label><select id="ev-tipo">${tipos.map(t=>`<option ${e.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="field"><label>Título</label><input id="ev-tit" value="${esc(e.titulo||'')}" placeholder="Ej: Fecha 1 vs. ..."></div>
+    <div class="row"><div class="grow"><label>Fecha</label><input type="date" id="ev-fec" value="${esc((e.fecha||fecha||hoy()).slice(0,10))}"></div>
+      <div class="grow"><label>Categoría</label>${selCategoria(e.categoriaId||PER.cat,'')}</div></div>
+    <div class="field"><label>Detalle</label><textarea id="ev-det" rows="2">${esc(e.detalle||'')}</textarea></div>
+    <div class="row"><button class="btn grow" onclick="guardarEvento(${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="borrarCiclo('eventoEliminar',${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarEvento(id){
+  const data={tipo:$('#ev-tipo').value,titulo:$('#ev-tit').value.trim(),fecha:$('#ev-fec').value,
+    categoriaId:$('#modal-body select').value,detalle:$('#ev-det').value.trim()};
+  if(id)data.id=id; if(!data.fecha){toast('Falta la fecha','bad');return;}
+  const r=await api('eventoGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPeriodizacion();}
+}
+async function borrarCiclo(accion,id){ if(!confirm('¿Eliminar? Esto también borra lo que dependa de él.')) return;
+  const r=await api(accion,{id}); toast(r.ok?'Eliminado':r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarPeriodizacion();} }
+
+function exportarPeriodizacion(){
+  const d=PER.data; if(!d){toast('Nada que exportar','bad');return;}
+  const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  const filas=[];
+  (d.microciclos||[]).forEach(mi=>{ const me=(d.mesociclos||[]).find(x=>String(x.id)===String(mi.mesocicloId))||{};
+    const ma=(d.macrociclos||[]).find(x=>String(x.id)===String(me.macrocicloId))||{};
+    filas.push({Macrociclo:ma.nombre,Categoría:catMap[ma.categoriaId]||'',Mesociclo:me.nombre,'Tipo meso':me.tipo,
+      Microciclo:mi.numero,'Tipo micro':mi.tipo,Inicio:mi.fechaInicio,Fin:mi.fechaFin,Carga:mi.carga,Objetivo:mi.objetivo}); });
+  exportarExcel(filas.length?filas:[{info:'Sin microciclos'}],'CVC_periodizacion','Ciclos');
+}
+
+/* ========================================================================== */
+/*  VISTA: JUGADORAS                                                          */
+/* ========================================================================== */
+let JUG={cat:''};
+async function vistaJugadoras(m){
+  m.innerHTML=`<div class="card">
+    <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.jugadoras}</svg> Jugadoras</h2>
+    <div class="row"><div class="grow">${selCategoria(JUG.cat,'JUG.cat=this.value;cargarJugadoras()',true)}</div>
+      <button class="btn sm" onclick="editarJugadora()">+ Nueva</button></div></div>
+    <div id="jug-lista"></div>`;
+  cargarJugadoras();
+}
+async function cargarJugadoras(){
+  const cont=$('#jug-lista'); cont.innerHTML='<div class="spin"></div>';
+  try{ const r=await api('jugadorasList',{categoriaId:JUG.cat});
+    const items=(r.items||[]).sort((a,b)=>String(a.nombre).localeCompare(b.nombre));
+    JUG._items=items;
+    const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+    cont.innerHTML = items.length?`<div class="card">
+      <button class="btn ghost block sm" style="margin-bottom:10px" onclick="exportarJugadoras()">⬇ Exportar a Excel</button>
+      ${items.map(j=>`<div class="listitem"><div class="av">${j.dorsal||ini(j.nombre)}</div>
+        <div class="grow"><div class="tt">${esc(j.nombre)}</div>
+          <div class="ss">${esc(catMap[j.categoriaId]||'')} ${j.posicion?'· '+esc(j.posicion):''}</div></div>
+        <button class="link" onclick="editarJugadora(${j.id})">Editar</button></div>`).join('')}</div>`
+      : '<div class="card">'+emptyBox('Sin jugadoras en esta categoría')+'</div>';
+  }catch(e){ cont.innerHTML='<div class="card"><p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p></div>'; }
+}
+function exportarJugadoras(){ const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  exportarExcel((JUG._items||[]).map(j=>({Nombre:j.nombre,Categoría:catMap[j.categoriaId]||'',Documento:j.documento,'Fecha nac.':j.fechaNac,Posición:j.posicion,Dorsal:j.dorsal,WhatsApp:j.telefono,Apoderado:j.apoderado})),'CVC_jugadoras'); }
+function editarJugadora(id){
+  const j=id?(JUG._items||[]).find(x=>String(x.id)===String(id)):{};
+  const pos=['Armadora','Opuesta','Central','Receptora','Líbero'];
+  modal(id?'Editar jugadora':'Nueva jugadora',`
+    <div class="field"><label>Nombre completo</label><input id="j-nom" value="${esc(j.nombre||'')}"></div>
+    <div class="field"><label>Categoría</label>${selCategoria(j.categoriaId||JUG.cat,'')}</div>
+    <div class="row"><div class="grow"><label>Posición</label><select id="j-pos"><option value="">—</option>${pos.map(p=>`<option ${j.posicion===p?'selected':''}>${p}</option>`).join('')}</select></div>
+      <div><label>Dorsal</label><input id="j-dor" value="${esc(j.dorsal||'')}" style="width:80px"></div></div>
+    <div class="row"><div class="grow"><label>Documento</label><input id="j-doc" value="${esc(j.documento||'')}"></div>
+      <div class="grow"><label>F. nacimiento</label><input type="date" id="j-fn" value="${esc((j.fechaNac||'').slice(0,10))}"></div></div>
+    <div class="field"><label>WhatsApp</label><input id="j-tel" inputmode="tel" value="${esc(j.telefono||'')}"></div>
+    <div class="field"><label>Apoderado (menores)</label><input id="j-apo" value="${esc(j.apoderado||'')}"></div>
+    <div class="row"><button class="btn grow" onclick="guardarJugadora(${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="eliminarJugadora(${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarJugadora(id){
+  const data={nombre:$('#j-nom').value.trim(),categoriaId:$('#modal-body select').value,posicion:$('#j-pos').value,
+    dorsal:$('#j-dor').value,documento:$('#j-doc').value.trim(),fechaNac:$('#j-fn').value,
+    telefono:$('#j-tel').value.trim(),apoderado:$('#j-apo').value.trim()};
+  if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
+  if(!data.categoriaId){toast('Selecciona categoría','bad');return;}
+  const r=await api('jugadoraGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarJugadoras();}
+}
+async function eliminarJugadora(id){ if(!confirm('¿Dar de baja a esta jugadora?')) return;
+  const r=await api('jugadoraEliminar',{id}); toast(r.ok?'Baja realizada':r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarJugadoras();} }
+
+/* ========================================================================== */
+/*  VISTA: USUARIOS (admin)                                                   */
+/* ========================================================================== */
+async function vistaUsuarios(m){
+  m.innerHTML=`<div class="card"><h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.usuarios}</svg> Usuarios y permisos</h2>
+    <p class="sm muted">Aprueba cuentas nuevas y define qué módulos y categorías ve cada persona.</p>
+    <button class="btn ghost block sm" onclick="abrirDispositivos()">🔒 Dispositivos y accesos</button></div>
+    <div id="usr-lista"><div class="spin"></div></div>`;
+  try{ const r=await api('usuariosList'); USR._items=r.items; USR._modulos=r.modulos;
+    const pend=r.items.filter(u=>u.estado==='pendiente'), act=r.items.filter(u=>u.estado!=='pendiente');
+    $('#usr-lista').innerHTML=`
+      ${pend.length?`<div class="section-title">Pendientes de aprobación (${pend.length})</div>
+        <div class="card">${pend.map(u=>usrRow(u,true)).join('')}</div>`:''}
+      <div class="section-title">Cuentas (${act.length})</div>
+      <div class="card">${act.map(u=>usrRow(u,false)).join('')||emptyBox('Sin cuentas')}</div>`;
+  }catch(e){ $('#usr-lista').innerHTML='<div class="card"><p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p></div>'; }
+}
+let USR={};
+function usrRow(u,pend){
+  const estPill={activo:'ok',pendiente:'warn',inactivo:'gray'}[u.estado]||'gray';
+  return `<div class="listitem"><div class="av">${ini(u.nombre)}</div>
+    <div class="grow"><div class="tt">${esc(u.nombre)} <span class="xs muted">@${esc(u.usuario)}</span></div>
+      <div class="ss"><span class="pill ${estPill}">${esc(u.estado)}</span> <span class="pill gray">${esc(u.rol)}</span></div></div>
+    <button class="link" onclick="editarUsuario(${u.id})">Gestionar</button></div>`;
+}
+function editarUsuario(id){
+  const u=(USR._items||[]).find(x=>String(x.id)===String(id)); if(!u) return;
+  const mods=USR._modulos||['asistencia','planes','periodizacion','jugadoras'];
+  const permisos=u.permisos||[];
+  const catsU=u.categorias; const todas=catsU==='TODAS';
+  const roles=['admin','entrenador','asistente','delegado','jugadora'];
+  modal('Gestionar: '+u.nombre,`
+    <div class="field"><label>Estado</label><select id="u-est">
+      ${['activo','pendiente','inactivo'].map(e=>`<option ${u.estado===e?'selected':''}>${e}</option>`).join('')}</select></div>
+    <div class="field"><label>Rol</label><select id="u-rol">
+      ${roles.map(r=>`<option ${u.rol===r?'selected':''}>${r}</option>`).join('')}</select>
+      <p class="xs muted" style="margin-top:4px">El rol "admin" tiene acceso total y no usa los permisos de abajo.</p></div>
+    <div class="field"><label>Módulos permitidos</label>
+      ${mods.map(mo=>`<label class="checkline"><input type="checkbox" class="u-mod" value="${mo}" ${permisos.indexOf(mo)>=0?'checked':''}>
+        <span class="cl-t">${moduloNombre(mo)}</span></label>`).join('')}</div>
+    <div class="field"><label>Categorías visibles</label>
+      <label class="checkline"><input type="checkbox" id="u-todas" ${todas?'checked':''} onchange="document.querySelectorAll('.u-cat').forEach(c=>c.disabled=this.checked)">
+        <span class="cl-t">Todas</span></label>
+      ${STATE.categorias.map(c=>`<label class="checkline"><input type="checkbox" class="u-cat" value="${c.id}" ${(!todas&&catsU!=='TODAS'&&(catsU||[]).indexOf(String(c.id))>=0)?'checked':''} ${todas?'disabled':''}>
+        <span class="cl-t">${esc(c.nombre)}</span></label>`).join('')}</div>
+    <div class="field"><label>WhatsApp</label><input id="u-tel" value="${esc(u.telefono||'')}"></div>
+    <button class="btn block" onclick="guardarUsuario(${id})">Guardar cambios</button>
+    <button class="btn ghost block" style="margin-top:8px" onclick="resetClaveUsuario(${id})">🔑 Resetear contraseña</button>`);
+}
+function moduloNombre(m){ return {asistencia:'Asistencia',planes:'Planes de trabajo',periodizacion:'Periodización',jugadoras:'Jugadoras'}[m]||m; }
+async function guardarUsuario(id){
+  const permisos=[...document.querySelectorAll('.u-mod:checked')].map(c=>c.value);
+  const todas=$('#u-todas').checked;
+  const cats=todas?'TODAS':[...document.querySelectorAll('.u-cat:checked')].map(c=>c.value);
+  const data={id,estado:$('#u-est').value,rol:$('#u-rol').value,telefono:$('#u-tel').value.trim(),permisos,categorias:cats};
+  const r=await api('usuarioActualizar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();vistaUsuarios($('#main'));}
+}
+async function resetClaveUsuario(id){
+  const r=await api('usuarioResetClave',{id});
+  if(!r.ok){ toast(r.error,'bad'); return; }
+  const tel=(r.telefono||'').replace(/\D/g,'');
+  const msg=encodeURIComponent(`Hola ${r.nombre}, tu código de recuperación para la app de ${STATE.config.clubNombre||'CVC'} es: ${r.codigo}\nIngresa a la app → "¿Olvidaste tu contraseña?" y úsalo con tu usuario "${r.usuario}". Vence en 48 h.`);
+  modal('Código generado',`
+    <div class="center" style="padding:10px">
+      <div class="xs muted">Código para @${esc(r.usuario)}</div>
+      <div style="font-size:40px;font-weight:800;letter-spacing:6px;color:var(--primary);margin:8px 0">${esc(r.codigo)}</div>
+      <p class="sm muted">${esc(r.mensaje)}</p>
+      ${tel?`<a class="btn accent block" style="margin-top:10px" href="https://wa.me/${tel}?text=${msg}" target="_blank">📲 Enviar por WhatsApp</a>`
+        :`<p class="xs muted">Esta persona no tiene WhatsApp registrado. Comparte el código manualmente.</p>`}
+      <button class="btn ghost block" style="margin-top:8px" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(r.codigo)}');toast('Código copiado','ok')">Copiar código</button>
+    </div>`);
+}
+
+/* ========================================================================== */
+/*  VISTA: DISPOSITIVOS Y ACCESOS (admin)                                     */
+/* ========================================================================== */
+let DISP={};
+async function abrirDispositivos(){
+  cerrarModal();
+  const m=$('#main'); m.innerHTML='<div class="spin"></div>'; window.scrollTo(0,0);
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active'));
+  try{ const r=await api('dispositivosList'); const items=r.items||[]; DISP._items=items;
+    const activos=items.filter(d=>d.activo).length, bloq=items.filter(d=>d.bloqueado).length;
+    m.innerHTML=`
+      <div class="card">
+        <button class="btn ghost sm" onclick="irA('usuarios')">‹ Volver a usuarios</button>
+        <h2 class="icon" style="margin-top:12px">🔒 Dispositivos y accesos</h2>
+        <p class="sm muted">Mira desde qué equipos y cuentas se usa la app y con qué frecuencia. Bloquea el acceso de cualquier dispositivo por seguridad.</p>
+      </div>
+      <div class="grid3">
+        <div class="card stat"><div class="n">${items.length}</div><div class="l">Dispositivos</div></div>
+        <div class="card stat"><div class="n" style="color:var(--ok)">${activos}</div><div class="l">Sesión activa</div></div>
+        <div class="card stat"><div class="n" style="color:var(--bad)">${bloq}</div><div class="l">Bloqueados</div></div>
+      </div>
+      ${items.length?`<button class="btn ghost block sm" style="margin-bottom:12px" onclick="exportarDispositivos()">⬇ Exportar a Excel</button>`:''}
+      <div class="card">
+        ${items.length? items.map(dispRow).join('') : emptyBox('Aún no hay dispositivos. Aparecerán cuando las personas inicien sesión.')}
+      </div>`;
+  }catch(e){ m.innerHTML='<div class="card"><p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p>'
+    +'<button class="btn ghost sm" style="margin-top:10px" onclick="irA(\'usuarios\')">‹ Volver</button></div>'; }
+}
+function dispRow(d){
+  const est = d.bloqueado?'<span class="pill bad">bloqueado</span>'
+    :(d.activo?'<span class="pill ok">activo</span>':'<span class="pill gray">inactivo</span>');
+  return `<div class="listitem">
+    <div class="av" style="background:${d.bloqueado?'var(--bad)':'var(--primary)'}">${esc((d.plataforma||'?').slice(0,1).toUpperCase())}</div>
+    <div class="grow"><div class="tt">@${esc(d.usuario)} ${est}</div>
+      <div class="ss">${esc(d.etiqueta||d.plataforma||'Dispositivo')} · ${d.accesos} día(s) de uso</div>
+      <div class="xs muted">Último: ${fmtRel(d.ultimoAcceso)} · desde ${fmtFecha(d.primerAcceso)}</div></div>
+    <button class="${d.bloqueado?'btn ghost sm':'btn danger sm'}" onclick="toggleBloqueo(${d.id},${d.bloqueado?0:1})">${d.bloqueado?'Desbloquear':'Bloquear'}</button>
+  </div>`;
+}
+function fmtRel(f){ if(!f) return 'nunca'; const d=new Date(f); if(isNaN(d)) return f;
+  const s=(Date.now()-d.getTime())/1000;
+  if(s<90) return 'hace instantes';
+  if(s<3600) return 'hace '+Math.floor(s/60)+' min';
+  if(s<86400) return 'hace '+Math.floor(s/3600)+' h';
+  if(s<604800) return 'hace '+Math.floor(s/86400)+' día(s)';
+  return fmtFecha(f); }
+async function toggleBloqueo(id,bloquear){
+  if(bloquear && !confirm('¿Bloquear el acceso desde este dispositivo? La sesión se cerrará de inmediato.')) return;
+  try{ const r=await api('dispositivoBloquear',{id,bloquear:!!bloquear});
+    toast(r.ok?r.mensaje:r.error, r.ok?'ok':'bad'); if(r.ok) abrirDispositivos();
+  }catch(e){ toast(e.message,'bad'); }
+}
+function exportarDispositivos(){
+  exportarExcel((DISP._items||[]).map(d=>({Cuenta:d.usuario,Dispositivo:d.etiqueta,Plataforma:d.plataforma,
+    'Días de uso':d.accesos,'Último acceso':d.ultimoAcceso,'Primer acceso':d.primerAcceso,
+    Estado:d.bloqueado?'Bloqueado':(d.activo?'Activo':'Inactivo')})),'CVC_dispositivos');
+}
+
+/* ========================================================================== */
+/*  VISTA: MÁS / AJUSTES                                                      */
+/* ========================================================================== */
+function vistaMas(m){
+  const u=STATE.user, c=STATE.config||{};
+  m.innerHTML=`
+    <div class="card"><div class="row"><div class="av" style="width:48px;height:48px">${ini(u.nombre)}</div>
+      <div><div class="tt" style="font-weight:800">${esc(u.nombre)}</div><div class="ss">@${esc(u.usuario)} · ${esc(u.rol)}</div></div></div></div>
+    <div class="section-title">Mi cuenta</div>
+    <div class="card">
+      <button class="btn ghost block" onclick="abrirCambiarClave()">Cambiar mi contraseña</button>
+    </div>
+    ${u.esAdmin?`<div class="section-title">Administración</div>
+    <div class="card">
+      <button class="btn ghost block" style="margin-bottom:8px" onclick="abrirDispositivos()">🔒 Dispositivos y accesos</button>
+      <button class="btn ghost block" style="margin-bottom:8px" onclick="abrirCategorias()">Gestionar categorías</button>
+      <button class="btn ghost block" onclick="abrirConfigClub()">Personalizar club y colores</button>
+    </div>`:''}
+    <div class="section-title">App</div>
+    <div class="card">
+      <button class="btn ghost block" id="btn-install" style="margin-bottom:8px" onclick="instalarApp()">📲 Instalar app en el teléfono</button>
+      <p class="xs muted" style="margin:0 0 8px">Si el botón no aparece: en el navegador usa "Añadir a pantalla de inicio".</p>
+      <button class="btn danger block" onclick="cerrarSesion()">Cerrar sesión</button>
+    </div>
+    <p class="center xs muted">CVC · v1 · ${esc(c.clubNombre||'')}</p>`;
+  if(deferredPrompt) $('#btn-install').style.display='block';
+}
+function abrirCambiarClave(){
+  modal('Cambiar contraseña',`
+    <div class="field"><label>Contraseña actual</label><input type="password" id="cc-a"></div>
+    <div class="field"><label>Nueva contraseña</label><input type="password" id="cc-n"></div>
+    <button class="btn block" onclick="doCambiarClave()">Actualizar</button>`);
+}
+async function doCambiarClave(){
+  const r=await api('cambiarClave',{claveActual:$('#cc-a').value,claveNueva:$('#cc-n').value});
+  toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok)cerrarModal();
+}
+/* --- Categorías --- */
+async function abrirCategorias(){
+  modal('Categorías',`<div id="cat-cont"><div class="spin"></div></div>
+    <button class="btn block" style="margin-top:10px" onclick="editarCategoria()">+ Nueva categoría</button>`);
+  pintarCategorias();
+}
+async function pintarCategorias(){
+  const r=await api('categoriasList'); STATE.categorias=r.items||[];
+  const cont=$('#cat-cont'); if(!cont) return;
+  cont.innerHTML = STATE.categorias.length? STATE.categorias.map(c=>`<div class="listitem">
+    <div class="grow"><div class="tt">${esc(c.nombre)}</div><div class="ss">${esc(c.descripcion||'')}</div></div>
+    <button class="link" onclick="editarCategoria(${c.id})">Editar</button></div>`).join('') : emptyBox('Sin categorías. Crea la primera (ej: Sub-14, Mayores).');
+}
+function editarCategoria(id){
+  const c=id?STATE.categorias.find(x=>String(x.id)===String(id)):{};
+  modal(id?'Editar categoría':'Nueva categoría',`
+    <div class="field"><label>Nombre</label><input id="cat-nom" value="${esc(c.nombre||'')}" placeholder="Ej: Sub-16 Femenino"></div>
+    <div class="field"><label>Descripción</label><input id="cat-desc" value="${esc(c.descripcion||'')}"></div>
+    <div class="row"><button class="btn grow" onclick="guardarCategoria(${id||0})">Guardar</button>
+      ${id?`<button class="btn danger sm" onclick="eliminarCategoria(${id})">Eliminar</button>`:''}</div>`);
+}
+async function guardarCategoria(id){
+  const data={nombre:$('#cat-nom').value.trim(),descripcion:$('#cat-desc').value.trim()};
+  if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
+  const r=await api('categoriaGuardar',data); if(!r.ok){toast(r.error,'bad');return;}
+  toast('Guardado','ok'); await cargarCategorias(); abrirCategorias();
+}
+async function eliminarCategoria(id){ if(!confirm('¿Desactivar esta categoría?')) return;
+  const r=await api('categoriaEliminar',{id}); if(r.ok){toast('Desactivada','ok');await cargarCategorias();abrirCategorias();}else toast(r.error,'bad'); }
+/* --- Config club --- */
+function abrirConfigClub(){
+  const c=STATE.config||{};
+  modal('Personalizar club',`
+    <div class="field"><label>Nombre del club</label><input id="cf-nom" value="${esc(c.clubNombre||'')}"></div>
+    <div class="field"><label>Abreviatura (logo texto)</label><input id="cf-ab" value="${esc(c.clubAbrev||'')}" maxlength="4"></div>
+    <div class="field"><label>URL del logo (opcional)</label><input id="cf-logo" value="${esc(c.logoUrl||'')}" placeholder="https://..."></div>
+    <div class="row"><div class="grow"><label>Color primario</label><input type="color" id="cf-p" value="${esc(c.temaPrimario||'#1B2A5B')}" style="height:46px"></div>
+      <div class="grow"><label>Color de acento</label><input type="color" id="cf-a" value="${esc(c.temaAcento||'#E63946')}" style="height:46px"></div></div>
+    <button class="btn block" onclick="guardarConfigClub()">Guardar</button>`);
+}
+async function guardarConfigClub(){
+  const data={clubNombre:$('#cf-nom').value.trim(),clubAbrev:$('#cf-ab').value.trim(),logoUrl:$('#cf-logo').value.trim(),
+    temaPrimario:$('#cf-p').value,temaAcento:$('#cf-a').value};
+  const r=await api('configGuardar',data); if(!r.ok){toast(r.error,'bad');return;}
+  STATE.config=r.config; aplicarTema(); cerrarModal(); toast('Actualizado','ok'); renderApp();
+}
+function cerrarSesion(){ if(!confirm('¿Cerrar sesión?')) return; LS.token=''; STATE.user=null; renderAuth(); }
+
+/* ========================================================================== */
+/*  PWA install + service worker                                              */
+/* ========================================================================== */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e;
+  const b=document.getElementById('btn-install'); if(b) b.style.display='block'; });
+async function instalarApp(){ if(!deferredPrompt){ toast('Usa el menú del navegador → "Añadir a pantalla de inicio"'); return; }
+  deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; }
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
+
+/* arranque */
+boot();
+</script>
+</body>
+</html>
