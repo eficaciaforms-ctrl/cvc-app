@@ -926,9 +926,83 @@ async function vistaJugadoras(m){
   m.innerHTML=`<div class="card">
     <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2">${ICONS.jugadoras}</svg> Jugadoras</h2>
     <div class="row"><div class="grow">${selCategoria(JUG.cat,'JUG.cat=this.value;cargarJugadoras()',true)}</div>
-      <button class="btn sm" onclick="editarJugadora()">+ Nueva</button></div></div>
+      <button class="btn sm" onclick="editarJugadora()">+ Nueva</button></div>
+    <div class="section-title" style="margin:16px 2px 8px">Importar en lote</div>
+    <div class="grid3">
+      <button class="btn ghost sm" onclick="importarJugExcel()">⬆ Excel</button>
+      <button class="btn ia-btn sm" onclick="leerJugFoto()">${ICON_IA_SM} Foto</button>
+      <button class="btn ghost sm" onclick="descargarPlantillaJug()">⬇ Plantilla</button>
+    </div>
+    <p class="xs muted" style="margin:8px 2px 0">Sube un Excel ya armado, o una foto de una lista en papel y la IA la lee. Descarga la plantilla para ver el formato.</p>
+    </div>
     <div id="jug-lista"></div>`;
   cargarJugadoras();
+}
+/* --- Importación de jugadoras (Excel / foto) --- */
+function normKeyJug(k){ return String(k||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,''); }
+function mapFilaJug(o){
+  const g=(...keys)=>{ for(const k of Object.keys(o)){ if(keys.indexOf(normKeyJug(k))>=0){ const v=String(o[k]).trim(); if(v) return v; } } return ''; };
+  return { nombre:g('nombre','nombres','jugadora','nombrecompleto','apellidosynombres','apellidosnombres','nombreyapellido'),
+    categoria:g('categoria','equipo','division','division'),
+    posicion:g('posicion','pos'),
+    dorsal:g('dorsal','numero','n','camiseta','nro'),
+    documento:g('documento','dni','doc','id','cedula'),
+    fechaNac:g('fechanacimiento','fechanac','nacimiento','fdenacimiento','fechadenacimiento'),
+    telefono:g('telefono','whatsapp','celular','cel','movil'),
+    apoderado:g('apoderado','tutor','padre','madre','responsable') };
+}
+function importarJugExcel(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx,.xls,.csv';
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    try{ const buf=await f.arrayBuffer(); const wb=XLSX.read(buf,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const filas=rows.map(mapFilaJug).filter(r=>r.nombre);
+      if(!filas.length){ toast('No encontré una columna "Nombre" con datos','bad'); return; }
+      previewImportJug(filas,'Excel');
+    }catch(e){ toast('No pude leer el archivo: '+e.message,'bad'); }
+  };
+  inp.click();
+}
+function leerJugFoto(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.capture='environment';
+  inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    if(f.size>12*1024*1024){ toast('Imagen muy grande (máx 12 MB)','bad'); return; }
+    toast('Leyendo la lista con IA…');
+    try{ const b64=await fileToB64(f); const r=await api('iaLeerJugadoras',{imagenBase64:b64,mimeType:f.type});
+      if(!r.ok){ toast(r.error,'bad'); return; }
+      if(!(r.filas||[]).length){ toast('No pude leer nombres en la foto','bad'); return; }
+      previewImportJug(r.filas,'foto');
+    }catch(e){ toast(e.message,'bad'); }
+  };
+  inp.click();
+}
+function descargarPlantillaJug(){
+  const ej=[{Nombre:'Valeria Rojas',Categoría:'Sub-16 Femenino',Posición:'Armadora',Dorsal:5,Documento:'',"Fecha nacimiento":'',WhatsApp:'51999888777',Apoderado:''},
+    {Nombre:'Camila Díaz',Categoría:'Sub-16 Femenino',Posición:'Central',Dorsal:7,Documento:'',"Fecha nacimiento":'',WhatsApp:'',Apoderado:''}];
+  exportarExcel(ej,'CVC_plantilla_jugadoras','Jugadoras');
+}
+let IMPJUG=[];
+function previewImportJug(filas,origen){
+  IMPJUG=filas;
+  modal('Importar jugadoras · '+origen,`
+    <p class="sm muted">Encontré <b>${filas.length}</b> jugadora(s). Elige la categoría destino. Si tu archivo trae una columna <b>"Categoría"</b> que coincide con una existente, se respeta esa.</p>
+    <div class="field"><label>Categoría destino</label>${selCategoria(JUG.cat,'')}</div>
+    <div class="card" style="max-height:230px;overflow:auto;padding:6px;margin-bottom:10px">
+      ${filas.slice(0,80).map(f=>`<div class="listitem" style="padding:7px 4px">
+        <div class="grow"><div class="tt" style="font-size:13px">${esc(f.nombre)}</div>
+        <div class="xs muted">${[f.posicion,f.dorsal?('#'+f.dorsal):'',f.categoria].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')}
+      ${filas.length>80?`<p class="xs muted center" style="margin:6px">… y ${filas.length-80} más</p>`:''}
+    </div>
+    <button class="btn block" onclick="confirmarImportJug(this)">Importar ${filas.length}</button>`);
+}
+async function confirmarImportJug(btn){
+  const catDefault=$('#modal-body select').value;
+  if(!catDefault && !IMPJUG.some(f=>f.categoria)){ toast('Elige una categoría destino','bad'); return; }
+  btn.disabled=true; btn.textContent='Importando…';
+  try{ const r=await api('jugadoraImportar',{filas:IMPJUG,categoriaIdDefault:catDefault});
+    if(!r.ok){ toast(r.error,'bad'); btn.disabled=false; btn.textContent='Importar'; return; }
+    toast(r.mensaje,'ok'); cerrarModal(); cargarJugadoras();
+  }catch(e){ toast(e.message,'bad'); btn.disabled=false; btn.textContent='Importar'; }
 }
 async function cargarJugadoras(){
   const cont=$('#jug-lista'); cont.innerHTML='<div class="spin"></div>';
