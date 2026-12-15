@@ -1,6 +1,6 @@
 /* CVC · Service Worker — cachea el "shell" para que la app abra sin señal.
    Los datos siempre se piden en vivo al servidor (Apps Script), no se cachean. */
-const CACHE = 'cvc-shell-v1';
+const CACHE = 'cvc-shell-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
