@@ -243,6 +243,47 @@
     color:#fff;padding:9px 14px;padding-top:calc(9px + env(safe-area-inset-top,0px))}
   .seva-bar button{background:rgba(255,255,255,.2);border:0;color:#fff;font-weight:700;padding:7px 13px;border-radius:9px;font-size:14px}
   .seva-bar b{margin-left:auto;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+
+  /* Tutorial animado */
+  #tour{position:fixed;inset:0;z-index:650;background:linear-gradient(160deg,var(--primary),var(--primary-d));color:#fff;display:flex;flex-direction:column}
+  .tour-top{display:flex;align-items:center;gap:12px;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  .tour-prog{flex:1;height:5px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden}
+  .tour-prog i{display:block;height:100%;width:0;background:var(--cvc-yellow)}
+  .tour-x{background:rgba(255,255,255,.18);border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;flex-shrink:0}
+  .tour-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 22px;overflow:auto}
+  .tour-slide{max-width:470px;width:100%;text-align:center}
+  .tour-ic{font-size:38px;margin-bottom:6px}
+  .tour-mock{background:#fff;color:var(--ink);border-radius:18px;padding:16px;min-height:150px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 14px 34px rgba(0,0,0,.28);margin-bottom:18px}
+  .tour-t{font-size:22px;margin:0 0 8px;font-weight:800}
+  .tour-d{font-size:15px;line-height:1.5;opacity:.96;margin:0}
+  .tour-ctrl{display:flex;align-items:center;gap:12px;justify-content:center;padding:14px;padding-bottom:calc(18px + var(--safe-b))}
+  .tour-ctrl>button{background:rgba(255,255,255,.18);border:0;color:#fff;width:46px;height:46px;border-radius:50%;font-size:22px}
+  .tour-play{font-size:15px!important}
+  .tour-dots{display:flex;gap:6px;align-items:center}
+  .tour-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);transition:all .25s}
+  .tour-dots i.on{background:var(--cvc-yellow);width:18px;border-radius:4px}
+  .mk{display:flex;flex-direction:column;gap:8px;width:100%}
+  .mk-row{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;padding:7px 11px;background:#f4f1e8;border-radius:10px}
+  .mk-bar{background:#eaf6f8;border-radius:10px;padding:9px;font-size:14px;font-weight:700;color:var(--primary)}
+  .mk-card{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}
+  .mk-file{display:inline-block;margin-top:8px;background:#eef1f8;color:var(--primary);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700}
+  .mk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .mk-day{aspect-ratio:1;border-radius:6px}
+  .mk-chips{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:7px}
+  .mk-score{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;color:var(--primary)}
+  .mk-score b{font-size:30px}.mk-score span{font-size:13px;color:var(--muted)}.mk-score i{color:var(--muted)}
+  .mk-stat{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+  .mk-stat>span{width:62px;text-align:left;color:var(--muted)}
+  .mk-prog{flex:1;height:9px;background:#eef1f8;border-radius:5px;overflow:hidden}
+  .mk-prog i{display:block;height:100%;background:var(--accent);border-radius:5px}
+  .mk-ia{align-items:center}
+  .mk-owl{background:#fbf4e4;border-radius:50%;padding:7px 7px 0;overflow:hidden;margin:0 auto;display:flex;align-items:flex-end}
+  .mk-bubble{align-self:flex-end;background:var(--primary);color:#fff;border-radius:14px;border-bottom-right-radius:4px;padding:8px 12px;font-size:13px;max-width:82%;text-align:left}
+  .mk-bubble.a{align-self:flex-start;background:#eef1f8;color:var(--ink);border-bottom-left-radius:4px;border-bottom-right-radius:14px}
+  .fx-pop{animation:fxPop .5s both}.fx-rise{animation:fxRise .5s both}.fx-fade{animation:fxFade .6s both}
+  @keyframes fxPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+  @keyframes fxRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes fxFade{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -538,7 +579,7 @@ function irA(v){
 function selCategoria(id,onchange,incluirTodas){
   const cats=STATE.categorias;
   const opts=(incluirTodas?'<option value="">Todas las categorías</option>':'')+
-    cats.map(c=>`<option value="${c.id}" ${String(c.id)===String(id)?'selected':''}>${esc(c.nombre)}</option>`).join('');
+    cats.map(c=>`<option value="${c.id}" ${String(c.id)===String(id)?'selected':''}>${esc(c.nombre)}${c.ambito?(' · '+esc(c.ambito)):''}</option>`).join('');
   return `<select onchange="${onchange}">${opts||'<option value="">— sin categorías —</option>'}</select>`;
 }
 
@@ -571,9 +612,9 @@ async function vistaInicio(m){
       <div class="sm" style="opacity:.85;margin-top:2px">${esc(STATE.config.clubNombre||'CVC')}</div>
     </div>
     <div class="row" style="gap:8px;margin-bottom:14px">
-      <button class="btn ghost grow sm" onclick="irA('ayuda')">📖 Guía</button>
+      <button class="btn grow sm" onclick="abrirTour()" style="background:var(--accent)">▶ Tutorial</button>
       <button class="btn grow sm" onclick="irA('tareas')" style="position:relative">📌 Tareas${misPend.length?` <span class="badge-n">${misPend.length}</span>`:''}</button>
-      <button class="btn grow sm" onclick="abrirAsistente()">${ICON_IA_SM} Búho IA</button>
+      <button class="btn grow sm" onclick="abrirAsistente()">${ICON_IA_SM} Búho</button>
     </div>
     <div class="grid2">
       <div class="card stat"><div class="n">${STATE.categorias.length}</div><div class="l">Categorías</div></div>
@@ -1051,7 +1092,8 @@ function editarJugadora(id){
   const j=id?(JUG._items||[]).find(x=>String(x.id)===String(id)):{};
   const pos=['Armadora','Opuesta','Central','Receptora','Líbero'];
   modal(id?'Editar jugadora':'Nueva jugadora',`
-    <div class="field"><label>Nombre completo</label><input id="j-nom" value="${esc(j.nombre||'')}"></div>
+    <div class="field"><label>Nombre completo</label><input id="j-nom" value="${esc(j.nombre||'')}" placeholder="Solo el nombre es obligatorio"></div>
+    <p class="xs muted" style="margin:-6px 2px 10px">Lo demás (documento, fecha de nacimiento, etc.) puedes completarlo después.</p>
     <div class="field"><label>Categoría</label>${selCategoria(j.categoriaId||JUG.cat,'')}</div>
     <div class="row"><div class="grow"><label>Posición</label><select id="j-pos"><option value="">—</option>${pos.map(p=>`<option ${j.posicion===p?'selected':''}>${p}</option>`).join('')}</select></div>
       <div><label>Dorsal</label><input id="j-dor" value="${esc(j.dorsal||'')}" style="width:80px"></div></div>
@@ -1066,8 +1108,9 @@ async function guardarJugadora(id){
   const data={nombre:$('#j-nom').value.trim(),categoriaId:$('#modal-body select').value,posicion:$('#j-pos').value,
     dorsal:$('#j-dor').value,documento:$('#j-doc').value.trim(),fechaNac:$('#j-fn').value,
     telefono:$('#j-tel').value.trim(),apoderado:$('#j-apo').value.trim()};
-  if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
-  if(!data.categoriaId){toast('Selecciona categoría','bad');return;}
+  if(id)data.id=id; if(!data.nombre){toast('Escribe el nombre','bad');return;}
+  if(!data.categoriaId){ data.categoriaId = JUG.cat || (STATE.categorias[0]&&STATE.categorias[0].id) || ''; }
+  if(!data.categoriaId){ toast('Primero crea o carga una categoría','bad'); return; }
   const r=await api('jugadoraGuardar',data); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok){cerrarModal();cargarJugadoras();}
 }
 async function eliminarJugadora(id){ if(!confirm('¿Dar de baja a esta jugadora?')) return;
@@ -1370,6 +1413,7 @@ function vistaMas(m){
       <div><div class="tt" style="font-weight:800">${esc(u.nombre)}</div><div class="ss">@${esc(u.usuario)} · ${esc(u.rol)}</div></div></div></div>
     <div class="section-title">Ayuda</div>
     <div class="card">
+      <button class="btn accent block" style="margin-bottom:8px" onclick="abrirTour()">▶ Tutorial animado (según tu rol)</button>
       <button class="btn ghost block" style="margin-bottom:8px" onclick="irA('ayuda')">📖 ¿Cómo funciona? (guía)</button>
       <button class="btn ia-btn block" onclick="abrirAsistente()">${ICON_IA_SM} Abrir Asistente IA</button>
     </div>
@@ -1380,6 +1424,7 @@ function vistaMas(m){
     </div>
     <div class="section-title">Mi cuenta</div>
     <div class="card">
+      <button class="btn ghost block" style="margin-bottom:8px" onclick="abrirMisCategorias()">🏷️ Mis categorías a cargo</button>
       <button class="btn ghost block" onclick="abrirCambiarClave()">Cambiar mi contraseña</button>
     </div>
     ${u.esAdmin?`<div class="section-title">Administración</div>
@@ -1421,29 +1466,59 @@ async function doCambiarClave(){
   const r=await api('cambiarClave',{claveActual:$('#cc-a').value,claveNueva:$('#cc-n').value});
   toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok)cerrarModal();
 }
+async function abrirMisCategorias(){
+  modal('Mis categorías a cargo',`<p class="sm muted">Marca las categorías que diriges. Solo verás esas (o marca "Todas").</p>
+    <div id="mc-cont"><div class="spin"></div></div>
+    <button class="btn block" style="margin-top:10px" onclick="guardarMisCategorias(this)">Guardar</button>`);
+  try{ const r=await api('categoriasTodas'); const cats=r.items||[];
+    const mias=STATE.user.categorias; const todas=mias==='TODAS'; const cont=$('#mc-cont'); if(!cont) return;
+    cont.innerHTML = cats.length?(`<label class="checkline"><input type="checkbox" id="mc-todas" ${todas?'checked':''} onchange="document.querySelectorAll('.mc-c').forEach(c=>c.disabled=this.checked)"><span class="cl-t">Todas</span></label>`+
+      cats.map(c=>`<label class="checkline"><input type="checkbox" class="mc-c" value="${c.id}" ${(!todas&&Array.isArray(mias)&&mias.indexOf(String(c.id))>=0)?'checked':''} ${todas?'disabled':''}><span class="cl-t">${esc(c.nombre)}${c.ambito?(' · '+esc(c.ambito)):''}</span></label>`).join(''))
+      : emptyBox('Aún no hay categorías. Pide al admin que cargue las estándar (U9–U19, Mayores).');
+  }catch(e){ const c=$('#mc-cont'); if(c) c.innerHTML='<p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p>'; }
+}
+async function guardarMisCategorias(btn){
+  const todas=$('#mc-todas')&&$('#mc-todas').checked;
+  const cats=todas?'TODAS':[...document.querySelectorAll('.mc-c:checked')].map(c=>c.value);
+  btn.disabled=true; btn.textContent='Guardando…';
+  try{ const r=await api('usuarioCategorias',{categorias:cats});
+    if(!r.ok){ toast(r.error,'bad'); btn.disabled=false; btn.textContent='Guardar'; return; }
+    STATE.user=r.usuario; await cargarCategorias(); toast(r.mensaje,'ok'); cerrarModal(); renderApp();
+  }catch(e){ toast(e.message,'bad'); btn.disabled=false; btn.textContent='Guardar'; }
+}
 /* --- Categorías --- */
 async function abrirCategorias(){
   modal('Categorías',`<div id="cat-cont"><div class="spin"></div></div>
-    <button class="btn block" style="margin-top:10px" onclick="editarCategoria()">+ Nueva categoría</button>`);
+    <button class="btn block" style="margin-top:10px" onclick="editarCategoria()">+ Nueva categoría</button>
+    <button class="btn ghost block sm" style="margin-top:8px" onclick="sembrarCategorias(this)">⚡ Cargar categorías estándar (U9–U19, Mayores)</button>`);
   pintarCategorias();
+}
+async function sembrarCategorias(btn){
+  btn.disabled=true; btn.textContent='Cargando…';
+  try{ const r=await api('categoriasSembrar'); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad');
+    if(r.ok){ await cargarCategorias(); abrirCategorias(); }
+  }catch(e){ toast(e.message,'bad'); } finally{ btn.disabled=false; }
 }
 async function pintarCategorias(){
   const r=await api('categoriasList'); STATE.categorias=r.items||[];
   const cont=$('#cat-cont'); if(!cont) return;
   cont.innerHTML = STATE.categorias.length? STATE.categorias.map(c=>`<div class="listitem">
-    <div class="grow"><div class="tt">${esc(c.nombre)}</div><div class="ss">${esc(c.descripcion||'')}</div></div>
-    <button class="link" onclick="editarCategoria(${c.id})">Editar</button></div>`).join('') : emptyBox('Sin categorías. Crea la primera (ej: Sub-14, Mayores).');
+    <div class="grow"><div class="tt">${esc(c.nombre)}</div><div class="ss">${[c.ambito,c.nivel,c.descripcion].filter(Boolean).map(esc).join(' · ')||'—'}</div></div>
+    <button class="link" onclick="editarCategoria(${c.id})">Editar</button></div>`).join('') : emptyBox('Sin categorías. Usa "Cargar categorías estándar" o crea una.');
 }
 function editarCategoria(id){
   const c=id?STATE.categorias.find(x=>String(x.id)===String(id)):{};
+  const ambitos=['Club','Academia']; const niveles=['','Básico','Intermedio','Competitivo'];
   modal(id?'Editar categoría':'Nueva categoría',`
-    <div class="field"><label>Nombre</label><input id="cat-nom" value="${esc(c.nombre||'')}" placeholder="Ej: Sub-16 Femenino"></div>
-    <div class="field"><label>Descripción</label><input id="cat-desc" value="${esc(c.descripcion||'')}"></div>
+    <div class="field"><label>Nombre</label><input id="cat-nom" value="${esc(c.nombre||'')}" placeholder="Escribe: U13, Mayores, Básico…"></div>
+    <div class="row"><div class="grow"><label>Ámbito</label><select id="cat-amb"><option value="">—</option>${ambitos.map(a=>`<option ${c.ambito===a?'selected':''}>${a}</option>`).join('')}</select></div>
+      <div class="grow"><label>Nivel</label><select id="cat-niv">${niveles.map(n=>`<option value="${n}" ${c.nivel===n?'selected':''}>${n||'—'}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Descripción (opcional)</label><input id="cat-desc" value="${esc(c.descripcion||'')}"></div>
     <div class="row"><button class="btn grow" onclick="guardarCategoria(${id||0})">Guardar</button>
       ${id?`<button class="btn danger sm" onclick="eliminarCategoria(${id})">Eliminar</button>`:''}</div>`);
 }
 async function guardarCategoria(id){
-  const data={nombre:$('#cat-nom').value.trim(),descripcion:$('#cat-desc').value.trim()};
+  const data={nombre:$('#cat-nom').value.trim(),descripcion:$('#cat-desc').value.trim(),ambito:$('#cat-amb').value,nivel:$('#cat-niv').value};
   if(id)data.id=id; if(!data.nombre){toast('Nombre requerido','bad');return;}
   const r=await api('categoriaGuardar',data); if(!r.ok){toast(r.error,'bad');return;}
   toast('Guardado','ok'); await cargarCategorias(); abrirCategorias();
@@ -1598,6 +1673,81 @@ function vistaAyuda(m){
     <button class="btn block" onclick="irA('inicio')">Entendido, empezar</button>
     <div style="height:14px"></div>`;
 }
+
+/* ========================================================================== */
+/*  TUTORIAL ANIMADO (por rol)                                               */
+/* ========================================================================== */
+let TOUR={i:0,steps:[],timer:null,playing:true};
+function mkPill(txt,cls){ return `<span class="pill ${cls}">${txt}</span>`; }
+function mockIntro(){ return `<div class="mk mk-ia"><div class="mk-owl fx-pop" style="width:88px;height:88px">${owlSVG()}</div></div>`; }
+function mockAsis(){ const r=[['#5 Valeria','presente','ok'],['#7 Camila','tarde','warn'],['#9 Luciana','presente','ok'],['#2 Rafaela','falta','bad']];
+  return `<div class="mk">${r.map((x,i)=>`<div class="mk-row fx-rise" style="animation-delay:${(0.1+i*0.12).toFixed(2)}s"><span>${x[0]}</span>${mkPill(x[1],x[2])}</div>`).join('')}
+    <div class="mk-bar fx-fade" style="animation-delay:.75s"><b>92%</b> de asistencia del mes</div></div>`; }
+function mockPlan(){ return `<div class="mk"><div class="mk-card fx-pop" style="animation-delay:.1s"><b>Recepción y defensa</b>
+    <div class="xs muted" style="margin-top:2px">Mayores · 14 dic</div><div class="mk-file">📎 plan_sesion.pdf</div></div></div>`; }
+function mockPeriod(){ const cols=['#13A3B8','#2563eb','#E63946','#1a8a4e','#d98a00','#7c3aed','#0891b2']; let cells='';
+  for(let i=0;i<21;i++){ cells+=`<div class="mk-day fx-fade" style="animation-delay:${(0.05+i*0.03).toFixed(2)}s;background:${cols[i%7]}40"></div>`; }
+  return `<div class="mk"><div class="mk-cal">${cells}</div><div class="xs muted fx-fade" style="animation-delay:.85s;text-align:center">🔴 competencia · 🟣 test · colores = carga</div></div>`; }
+function mockJug(){ const n=['Valeria','Camila','Luciana','Andrea','Rafaela','Daniela','Mía'];
+  return `<div class="mk mk-chips">${n.map((x,i)=>`<span class="pill gray fx-pop" style="animation-delay:${(0.1+i*0.09).toFixed(2)}s">${x}</span>`).join('')}</div>`; }
+function mockPartido(){ return `<div class="mk"><div class="mk-score fx-pop"><span>CVC</span><b>2</b><i>–</i><b>1</b><span>Rival</span></div>
+  ${[['Ace',60],['Ataque',82],['Bloqueo',45]].map((x,i)=>`<div class="mk-stat fx-rise" style="animation-delay:${(0.2+i*0.15).toFixed(2)}s"><span>${x[0]}</span><div class="mk-prog"><i style="width:${x[1]}%"></i></div></div>`).join('')}</div>`; }
+function mockTarea(){ return `<div class="mk"><div class="mk-card fx-rise" style="animation-delay:.1s"><div class="row">
+  <span class="av" style="width:30px;height:30px;font-size:14px;background:var(--accent)">✓</span>
+  <div class="grow"><b style="font-size:14px">Enviar reporte de asistencia</b><div class="xs muted">Dirigencia · vence 18 dic</div></div>
+  <span class="pill ok fx-pop" style="animation-delay:.9s">hecho</span></div></div></div>`; }
+function mockUsuarios(){ const u=[['Ana Gutiérrez','entrenador','ok'],['Marco Díaz','delegado','gray'],['Julia Soto','pendiente','warn']];
+  return `<div class="mk">${u.map((x,i)=>`<div class="mk-row fx-rise" style="animation-delay:${(0.1+i*0.12).toFixed(2)}s"><span>${x[0]}</span>${mkPill(x[1],x[2])}</div>`).join('')}</div>`; }
+function mockIA(){ return `<div class="mk mk-ia"><div class="mk-owl fx-pop" style="width:56px;height:56px">${owlSVG()}</div>
+  <div class="mk-bubble fx-rise" style="animation-delay:.3s">¿Cómo armo un microciclo?</div>
+  <div class="mk-bubble a fx-rise" style="animation-delay:.8s">Crea un macrociclo, dentro un mesociclo y luego los microciclos con su carga…</div></div>`; }
+function mockFin(){ return `<div class="mk mk-ia"><div class="mk-owl fx-pop" style="width:80px;height:80px">${owlSVG()}</div>
+  <div class="mk-bar fx-fade" style="animation-delay:.4s;text-align:center">¡A entrenar! 🏐</div></div>`; }
+
+function tourContenido(){
+  const u=STATE.user; const nom=esc((u.nombre||'').split(' ')[0]||''); const S=[];
+  S.push({ic:'🦉',t:`¡Hola, ${nom}!`,d:`Te muestro —según tu rol (<b>${esc(u.rol)}</b>)— para qué sirve cada parte y cómo se ve con información.`,m:mockIntro()});
+  if(puedeVer('asistencia')) S.push({ic:'✅',t:'Asistencia',d:'Marca presente, tarde, falta o justificada en segundos. Incluso con una <b>foto</b> de tu hoja. Verás el % por jugadora.',m:mockAsis()});
+  if(puedeVer('planes')) S.push({ic:'📋',t:'Planes de trabajo',d:'Guarda cada sesión con objetivo y un <b>archivo adjunto</b>. Quedan ordenados por fecha para todo el cuerpo técnico.',m:mockPlan()});
+  if(puedeVer('periodizacion')) S.push({ic:'📅',t:'Periodización',d:'Arma macro, meso y microciclos. El <b>calendario</b> colorea cada día por carga y marca competencias y test.',m:mockPeriod()});
+  if(puedeVer('jugadoras')) S.push({ic:'👥',t:'Jugadoras',d:'Tu padrón por categoría. Carga <b>solo el nombre</b> y completa lo demás luego, o importa por Excel o foto.',m:mockJug()});
+  S.push({ic:'🏐',t:'Control de partido',d:'Haz el <b>scouting</b> del partido dentro de la app. Al terminar, las estadísticas quedan guardadas en el club.',m:mockPartido()});
+  S.push({ic:'📌',t:'Tareas y comentarios',d:'Recibe <b>tareas y comentarios</b> de la dirigencia o gerencia, y márcalas como hechas.',m:mockTarea()});
+  if(u.esAdmin) S.push({ic:'🔑',t:'Usuarios y permisos',d:'Aprueba cuentas nuevas, define qué ve cada persona y controla los dispositivos.',m:mockUsuarios()});
+  S.push({ic:'🦉',t:'El Búho (asistente IA)',d:'El botón flotante te ayuda con dudas de la app y de vóley, y <b>lee tus hojas</b> desde una foto.',m:mockIA()});
+  S.push({ic:'🎉',t:'¡Listo para empezar!',d:'Explora con confianza. Puedes volver a ver este tutorial cuando quieras desde Inicio o Más.',m:mockFin()});
+  return S;
+}
+function abrirTour(){
+  TOUR.steps=tourContenido(); TOUR.i=0; TOUR.playing=true;
+  cerrarTour();
+  const ov=document.createElement('div'); ov.id='tour';
+  ov.innerHTML=`<div class="tour-top"><div class="tour-prog"><i id="tour-prog-i"></i></div>
+      <button class="tour-x" onclick="cerrarTour()">×</button></div>
+    <div class="tour-stage" id="tour-stage"></div>
+    <div class="tour-ctrl"><button onclick="tourPrev()">‹</button>
+      <button class="tour-play" id="tour-play" onclick="tourPlay()">⏸</button>
+      <div class="tour-dots" id="tour-dots"></div>
+      <button onclick="tourNext()">›</button></div>`;
+  document.body.appendChild(ov);
+  tourRender();
+}
+function cerrarTour(){ clearTimeout(TOUR.timer); const o=document.getElementById('tour'); if(o) o.remove(); }
+function tourRender(){
+  const s=TOUR.steps[TOUR.i]; const stage=$('#tour-stage'); if(!stage) return;
+  stage.innerHTML=`<div class="tour-slide"><div class="tour-ic">${s.ic}</div>
+    <div class="tour-mock">${s.m||''}</div>
+    <h2 class="tour-t">${s.t}</h2><p class="tour-d">${s.d}</p></div>`;
+  const dots=$('#tour-dots'); if(dots) dots.innerHTML=TOUR.steps.map((_,i)=>`<i class="${i===TOUR.i?'on':''}"></i>`).join('');
+  const pi=$('#tour-prog-i'); if(pi){ pi.style.transition='none'; pi.style.width='0%'; void pi.offsetWidth;
+    if(TOUR.playing){ pi.style.transition='width 6.5s linear'; pi.style.width='100%'; } }
+  clearTimeout(TOUR.timer);
+  if(TOUR.playing){ TOUR.timer=setTimeout(()=>{ if(TOUR.i<TOUR.steps.length-1) tourNext(); else tourPlay(true); },6500); }
+}
+function tourNext(){ if(TOUR.i<TOUR.steps.length-1){ TOUR.i++; tourRender(); } }
+function tourPrev(){ if(TOUR.i>0){ TOUR.i--; tourRender(); } }
+function tourPlay(stop){ TOUR.playing = stop===true ? false : !TOUR.playing; const p=$('#tour-play'); if(p) p.textContent=TOUR.playing?'⏸':'▶';
+  if(stop===true){ clearTimeout(TOUR.timer); const pi=$('#tour-prog-i'); if(pi){ pi.style.transition='none'; } } else { tourRender(); } }
 
 /* ========================================================================== */
 /*  PWA install + service worker                                              */
