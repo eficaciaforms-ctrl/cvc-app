@@ -149,9 +149,8 @@
   #toast.bad{background:var(--bad)} #toast.ok{background:var(--ok)}
 
   /* Loader */
-  .spin{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--primary);
-    border-radius:50%;animation:sp .8s linear infinite;margin:30px auto}
-  @keyframes sp{to{transform:rotate(360deg)}}
+  .spin{width:50px;height:54px;margin:28px auto;background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2068'%3E%3Cpath%20d='M13%2020%20L19%203%20L29%2017%20Z'%20fill='%230C7C8C'/%3E%3Cpath%20d='M51%2020%20L45%203%20L35%2017%20Z'%20fill='%230C7C8C'/%3E%3Cpath%20d='M8%2034%20q-6%2011%202%2022%20q6%20-2%208%20-11%20z'%20fill='%230C7C8C'/%3E%3Cpath%20d='M56%2034%20q6%2011%20-2%2022%20q-6%20-2%20-8%20-11%20z'%20fill='%230C7C8C'/%3E%3Cellipse%20cx='32'%20cy='38'%20rx='23'%20ry='25'%20fill='%2313A3B8'/%3E%3Ccircle%20cx='23'%20cy='31'%20r='10.5'%20fill='%23fff'/%3E%3Ccircle%20cx='41'%20cy='31'%20r='10.5'%20fill='%23fff'/%3E%3Ccircle%20cx='23'%20cy='31'%20r='8.8'%20fill='%23F6C945'/%3E%3Ccircle%20cx='41'%20cy='31'%20r='8.8'%20fill='%23F6C945'/%3E%3Ccircle%20cx='24'%20cy='32'%20r='4.4'%20fill='%2317233a'/%3E%3Ccircle%20cx='40'%20cy='32'%20r='4.4'%20fill='%2317233a'/%3E%3Cpath%20d='M28.5%2040%20L35.5%2040%20L32%2047%20Z'%20fill='%23F2902A'/%3E%3C/svg%3E") center/contain no-repeat;animation:owlBob 1.25s ease-in-out infinite;transform-origin:center bottom;opacity:.95}
+  .spin::after{content:'Cargando…';display:block;position:relative;top:62px;width:120px;margin-left:-35px;text-align:center;font-size:12px;color:var(--muted);font-weight:600;animation:fxFade .6s both}
   .empty{text-align:center;color:var(--muted);padding:34px 10px;font-size:14px}
   .empty svg{width:46px;height:46px;stroke:var(--line);fill:none;stroke-width:1.6;margin-bottom:8px}
 
@@ -284,6 +283,14 @@
   @keyframes fxPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
   @keyframes fxRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
   @keyframes fxFade{from{opacity:0}to{opacity:1}}
+  .cap-card{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;cursor:pointer;
+    background:linear-gradient(135deg,var(--primary),var(--cvc-navy));color:#fff;border-radius:16px;
+    padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(23,56,107,.25)}
+  .cap-card:active{transform:scale(.99)}
+  .cap-owl{width:46px;height:46px;flex:0 0 auto;animation:owlBob 2.4s ease-in-out infinite}
+  .cap-t{font-weight:800;font-size:15px}
+  .cap-s{font-size:12.5px;opacity:.92;margin-top:2px;line-height:1.3}
+  .cap-go{font-size:22px;opacity:.85;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -386,15 +393,33 @@ async function boot(){
   $('#root').innerHTML='<div class="spin"></div>';
   try{
     if(LS.token){
-      const s = await api('sesion');
-      if(s.ok){ STATE.user=s.usuario; STATE.config=s.config; aplicarTema(); await cargarCategorias(); renderApp(); return; }
+      const s = await api('bootstrap');
+      if(s.ok){ aplicarBootstrap(s); renderApp(); return; }
     }
     renderAuth();
   }catch(e){ renderSetup(e.message); }
 }
-async function cargarCategorias(){
-  try{ const r=await api('categoriasList'); STATE.categorias = r.ok? r.items : []; }catch(e){ STATE.categorias=[]; }
+function aplicarBootstrap(s){
+  STATE.user=s.usuario; if(s.config)STATE.config=s.config; STATE.categorias=s.categorias||[];
+  STATE.tareasPendientes=s.tareasPendientes||0;
+  try{ if(s.iaConfigurada!==undefined) IA.configurada=s.iaConfigurada; }catch(e){}
+  aplicarTema();
 }
+async function cargarCategorias(){
+  try{ const r=await api('categoriasList'); if(r.ok) STATE.categorias = r.items||[]; }catch(e){}
+}
+// Refresca sesión/categorías cuando la app vuelve al frente (propaga cambios del admin)
+let _refTimer=null;
+async function refrescar(){
+  if(document.querySelector('#seva-ov,#tour,.ovl')) return; // no interrumpir algo abierto
+  try{ const s=await api('bootstrap'); if(s&&s.ok){
+    const antes=JSON.stringify(STATE.categorias.map(c=>c.id+':'+c.nombre));
+    aplicarBootstrap(s);
+    const ahora=JSON.stringify(STATE.categorias.map(c=>c.id+':'+c.nombre));
+    if(antes!==ahora && STATE.user) renderApp();
+  }}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && STATE.user){ clearTimeout(_refTimer); _refTimer=setTimeout(refrescar,300); } });
 
 /* ========================================================================== */
 /*  PANTALLA: configuración de servidor                                       */
@@ -480,8 +505,10 @@ async function doLogin(){
   if(!usuario||!clave){ toast('Completa usuario y contraseña','bad'); return; }
   try{ const r=await api('login',{usuario,clave});
     if(!r.ok){ toast(r.error,'bad'); return; }
-    LS.token=r.token; STATE.user=r.usuario; STATE.config=r.config; aplicarTema();
-    await cargarCategorias(); renderApp();
+    LS.token=r.token;
+    const s=await api('bootstrap');
+    if(s.ok){ aplicarBootstrap(s); } else { STATE.user=r.usuario; STATE.config=r.config; aplicarTema(); await cargarCategorias(); }
+    renderApp();
   }catch(e){ toast(e.message,'bad'); }
 }
 async function doRegistro(){
@@ -586,24 +613,16 @@ function selCategoria(id,onchange,incluirTodas){
 /* ========================================================================== */
 /*  VISTA: INICIO (dashboard)                                                 */
 /* ========================================================================== */
-async function vistaInicio(m){
+function vistaInicio(m){
   const u=STATE.user;
-  let eventos=[], proxEvt=[];
-  try{ if(puedeVer('periodizacion')){ const p=await api('periodizacionGet',{}); if(p.ok){
-    const hoyD=new Date(hoy());
-    proxEvt=(p.eventos||[]).filter(e=>new Date(e.fecha)>=hoyD).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).slice(0,5);
-  }}}catch(e){}
-  let TAR={mias:[],puedeComentar:false,pendientes:0};
-  try{ const t=await api('tareasList'); if(t.ok) TAR=t; }catch(e){}
-  const misPend=(TAR.mias||[]).filter(t=>String(t.estado)!=='hecha');
-  const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  const pend=STATE.tareasPendientes||0;
   const accesos=[];
   if(puedeVer('asistencia')) accesos.push(acceso('asistencia','Tomar asistencia','var(--ok)'));
   if(puedeVer('planes')) accesos.push(acceso('planes','Planes de trabajo','var(--info)'));
   if(puedeVer('periodizacion')) accesos.push(acceso('periodizacion','Periodización','var(--accent)'));
   if(puedeVer('jugadoras')) accesos.push(acceso('jugadoras','Jugadoras','var(--warn)'));
   accesos.push(acceso('partido','Control de partido','var(--cvc-navy)'));
-
+  // Render inmediato (sin esperar al servidor)
   m.innerHTML=`
     <div class="card hero">
       <div class="hero-ball">${svgVoley('#ffffff')}</div>
@@ -611,31 +630,47 @@ async function vistaInicio(m){
       <div style="font-size:20px;font-weight:800">${esc(u.nombre)}</div>
       <div class="sm" style="opacity:.85;margin-top:2px">${esc(STATE.config.clubNombre||'CVC')}</div>
     </div>
+    <button class="cap-card" onclick="abrirTour()">
+      <div class="cap-owl">${owlSVG()}</div>
+      <div class="grow">
+        <div class="cap-t">▶ Capacitación</div>
+        <div class="cap-s">Aprende paso a paso cómo funciona cada función, según tu rol.</div>
+      </div>
+      <div class="cap-go">→</div>
+    </button>
     <div class="row" style="gap:8px;margin-bottom:14px">
-      <button class="btn grow sm" onclick="abrirTour()" style="background:var(--accent)">▶ Tutorial</button>
-      <button class="btn grow sm" onclick="irA('tareas')" style="position:relative">📌 Tareas${misPend.length?` <span class="badge-n">${misPend.length}</span>`:''}</button>
-      <button class="btn grow sm" onclick="abrirAsistente()">${ICON_IA_SM} Búho</button>
+      <button class="btn grow sm" onclick="irA('tareas')" style="position:relative">📌 Tareas${pend?` <span class="badge-n">${pend}</span>`:''}</button>
+      <button class="btn grow sm" onclick="abrirAsistente()">${ICON_IA_SM} Búho asistente</button>
     </div>
     <div class="grid2">
       <div class="card stat"><div class="n">${STATE.categorias.length}</div><div class="l">Categorías</div></div>
-      <div class="card stat"><div class="n">${proxEvt.length}</div><div class="l">Eventos próximos</div></div>
+      <div class="card stat"><div class="n" id="in-evn">·</div><div class="l">Eventos próximos</div></div>
     </div>
-    ${misPend.length?`<div class="section-title">Tareas y comentarios para ti</div>
-    <div class="card">
-      ${misPend.slice(0,4).map(t=>tareaRow(t,true)).join('')}
-      ${misPend.length>4?`<button class="link" style="margin-top:8px" onclick="irA('tareas')">Ver todas (${misPend.length})</button>`:''}
-    </div>`:''}
+    <div id="in-tareas"></div>
     <div class="section-title">Accesos rápidos</div>
     <div class="grid2">${accesos.join('')||'<p class="muted sm">Sin módulos asignados aún.</p>'}</div>
     <div class="section-title">Próximos eventos</div>
-    <div class="card">
-      ${proxEvt.length? proxEvt.map(e=>`<div class="listitem">
-        <div class="av" style="background:${colorEvento(e.tipo)}">${esc((e.tipo||'?')[0].toUpperCase())}</div>
-        <div class="grow"><div class="tt">${esc(e.titulo||e.tipo)}</div>
-          <div class="ss">${esc(catMap[e.categoriaId]||'General')} · ${fmtFecha(e.fecha)}</div></div>
-        <span class="pill ${pillEvento(e.tipo)}">${esc(e.tipo)}</span></div>`).join('')
-        : emptyBox('No hay eventos programados')}
-    </div>`;
+    <div class="card" id="in-eventos"><div class="sm muted">Cargando…</div></div>`;
+  inicioAsync();
+}
+async function inicioAsync(){
+  const catMap={}; STATE.categorias.forEach(c=>catMap[c.id]=c.nombre);
+  let proxEvt=[];
+  if(puedeVer('periodizacion')){ try{ const p=await api('periodizacionGet',{}); if(p.ok){ const hoyD=new Date(hoy());
+    proxEvt=(p.eventos||[]).filter(e=>new Date(e.fecha)>=hoyD).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha)).slice(0,5);
+  }}catch(e){} }
+  const evn=$('#in-evn'); if(evn) evn.textContent=proxEvt.length;
+  const ev=$('#in-eventos'); if(ev) ev.innerHTML = proxEvt.length? proxEvt.map(e=>`<div class="listitem">
+      <div class="av" style="background:${colorEvento(e.tipo)}">${esc((e.tipo||'?')[0].toUpperCase())}</div>
+      <div class="grow"><div class="tt">${esc(e.titulo||e.tipo)}</div>
+        <div class="ss">${esc(catMap[e.categoriaId]||'General')} · ${fmtFecha(e.fecha)}</div></div>
+      <span class="pill ${pillEvento(e.tipo)}">${esc(e.tipo)}</span></div>`).join('') : emptyBox('No hay eventos programados');
+  try{ const t=await api('tareasList'); if(t.ok){ const misPend=(t.mias||[]).filter(x=>String(x.estado)!=='hecha');
+    STATE.tareasPendientes=misPend.length;
+    const cont=$('#in-tareas'); if(cont && misPend.length){ cont.innerHTML=`<div class="section-title">Tareas y comentarios para ti</div>
+      <div class="card">${misPend.slice(0,4).map(x=>tareaRow(x,true)).join('')}
+      ${misPend.length>4?`<button class="link" style="margin-top:8px" onclick="irA('tareas')">Ver todas (${misPend.length})</button>`:''}</div>`; }
+  }}catch(e){}
 }
 function acceso(v,txt,color){ return `<button class="card" style="text-align:left;border:0;border-left:4px solid ${color}"
   onclick="irA('${v}')"><div style="font-weight:700;font-size:14px">${txt}</div>
@@ -1156,16 +1191,23 @@ function editarUsuario(id){
     <div class="field"><label>Módulos permitidos</label>
       ${mods.map(mo=>`<label class="checkline"><input type="checkbox" class="u-mod" value="${mo}" ${permisos.indexOf(mo)>=0?'checked':''}>
         <span class="cl-t">${moduloNombre(mo)}</span></label>`).join('')}</div>
-    <div class="field"><label>Categorías visibles</label>
+    <div class="field"><label>Categorías a cargo</label>
       <label class="checkline"><input type="checkbox" id="u-todas" ${todas?'checked':''} onchange="document.querySelectorAll('.u-cat').forEach(c=>c.disabled=this.checked)">
-        <span class="cl-t">Todas</span></label>
-      ${STATE.categorias.map(c=>`<label class="checkline"><input type="checkbox" class="u-cat" value="${c.id}" ${(!todas&&catsU!=='TODAS'&&(catsU||[]).indexOf(String(c.id))>=0)?'checked':''} ${todas?'disabled':''}>
-        <span class="cl-t">${esc(c.nombre)}</span></label>`).join('')}</div>
+        <span class="cl-t"><b>Todas</b></span></label>
+      ${catsPorAmbitoHTML(STATE.categorias, todas, catsU)}</div>
     <div class="field"><label>WhatsApp</label><input id="u-tel" value="${esc(u.telefono||'')}"></div>
     <button class="btn block" onclick="guardarUsuario(${id})">Guardar cambios</button>
     <button class="btn ghost block" style="margin-top:8px" onclick="resetClaveUsuario(${id})">🔑 Resetear contraseña</button>`);
 }
 function moduloNombre(m){ return {asistencia:'Asistencia',planes:'Planes de trabajo',periodizacion:'Periodización',jugadoras:'Jugadoras'}[m]||m; }
+function catsPorAmbitoHTML(cats, todas, catsU){
+  const chk=(c)=>(!todas&&catsU!=='TODAS'&&(catsU||[]).indexOf(String(c.id))>=0);
+  const grp=(titulo,arr)=> arr.length?(`<div class="xs muted" style="margin:8px 2px 2px;font-weight:700">${titulo}</div>`+
+    arr.map(c=>`<label class="checkline"><input type="checkbox" class="u-cat" value="${c.id}" ${chk(c)?'checked':''} ${todas?'disabled':''}>
+      <span class="cl-t">${esc(c.nombre)}${c.nivel?(' · '+esc(c.nivel)):''}</span></label>`).join('')):'';
+  const club=cats.filter(c=>c.ambito==='Club'), acad=cats.filter(c=>c.ambito==='Academia'), otros=cats.filter(c=>c.ambito!=='Club'&&c.ambito!=='Academia');
+  return (grp('Club',club)+grp('Academia',acad)+grp('Otras',otros)) || '<p class="xs muted">Sin categorías aún.</p>';
+}
 async function guardarUsuario(id){
   const permisos=[...document.querySelectorAll('.u-mod:checked')].map(c=>c.value);
   const todas=$('#u-todas').checked;
@@ -1250,7 +1292,8 @@ function exportarDispositivos(){
 /* ========================================================================== */
 /*  VISTA: CONTROL DE PARTIDO (SEVA)                                          */
 /* ========================================================================== */
-let PARTIDO={catTexto:'',catId:'',rival:'',fecha:hoy(),roster:[]};
+let PARTIDO={tipo:'Partido oficial',catTexto:'',catId:'',rival:'',fecha:hoy(),roster:[]};
+const TIPOS_PARTIDO=['Partido oficial','Partido de práctica','Torneo abierto'];
 const POS_SEVA={'Receptora':'Punta','Armadora':'Armadora','Central':'Central','Opuesta':'Opuesta','Líbero':'Líbero','Libero':'Líbero'};
 function puedeResultadosFront(){ const u=STATE.user; return !!(u && (u.esSuper || String(u.rol||'').toLowerCase()==='entrenador')); }
 async function vistaPartido(m){
@@ -1258,40 +1301,73 @@ async function vistaPartido(m){
   m.innerHTML=`
     <div class="card">
       <h2 class="icon"><svg width="18" height="18" viewBox="0 0 24 24" style="stroke:var(--primary);fill:none;stroke-width:2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg> Control de partido</h2>
-      <p class="sm muted">Haz el scouting con <b>SEVA</b> dentro de la misma app.</p>
-      <div class="field"><label>Categoría</label><input id="pa-cat" placeholder="Ej: Sub-16 Femenino" value="${esc(PARTIDO.catTexto)}" oninput="PARTIDO.catTexto=this.value;PARTIDO.catId=''"></div>
-      ${cats.length?`<div class="field"><label>…o carga el plantel de una categoría del club (opcional)</label>
-        <select onchange="elegirCatPadron(this.value)"><option value="">— no cargar plantel —</option>
-        ${cats.map(c=>`<option value="${c.id}" ${String(c.id)===String(PARTIDO.catId)?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>`:''}
+      <p class="sm muted">Arma la convocatoria y haz el scouting con <b>SEVA</b> dentro de la app.</p>
+      <div class="field"><label>Tipo</label><select id="pa-tipo" onchange="PARTIDO.tipo=this.value">
+        ${TIPOS_PARTIDO.map(t=>`<option ${PARTIDO.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+      ${cats.length?`<div class="field"><label>Categoría</label>
+        <select id="pa-catsel" onchange="elegirCatPadron(this.value)"><option value="">— elige tu categoría —</option>
+        ${cats.map(c=>`<option value="${c.id}" ${String(c.id)===String(PARTIDO.catId)?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>`
+       :`<div class="field"><label>Categoría</label><input id="pa-cat" placeholder="Ej: Sub-16 Femenino" value="${esc(PARTIDO.catTexto)}" oninput="PARTIDO.catTexto=this.value"></div>`}
       <div class="row"><div class="grow"><label>Rival</label><input id="pa-riv" placeholder="Equipo rival" value="${esc(PARTIDO.rival)}" oninput="PARTIDO.rival=this.value"></div>
         <div><label>Fecha</label><input type="date" id="pa-fec" value="${PARTIDO.fecha}" onchange="PARTIDO.fecha=this.value"></div></div>
-      <div id="pa-roster"></div>
+      <div id="pa-conv"></div>
       <button class="btn accent block" style="margin-top:12px" onclick="iniciarScouting()">🏐 Iniciar scouting</button>
     </div>
     <div class="section-title">Resultados y estadísticas</div>
     <div id="pa-res"></div>`;
-  pintarRosterPartido(); cargarResultados();
+  pintarConvocatoria(); cargarResultados();
 }
 async function elegirCatPadron(id){
   PARTIDO.catId=id;
   if(id){ const c=STATE.categorias.find(x=>String(x.id)===String(id));
-    if(c){ PARTIDO.catTexto=c.nombre; const inp=$('#pa-cat'); if(inp) inp.value=c.nombre; }
-    const cont=$('#pa-roster'); if(cont) cont.innerHTML='<p class="xs muted" style="margin-top:10px">Cargando plantel…</p>';
-    try{ const r=await api('jugadorasList',{categoriaId:id}); PARTIDO.roster=r.items||[]; }catch(e){ PARTIDO.roster=[]; }
+    if(c) PARTIDO.catTexto=c.nombre;
+    const cont=$('#pa-conv'); if(cont) cont.innerHTML='<p class="xs muted" style="margin-top:10px">Cargando plantel…</p>';
+    try{ const r=await api('jugadorasList',{categoriaId:id}); PARTIDO.roster=(r.items||[]).map(j=>({...j,_catId:id,_cat:(c?c.nombre:''),sel:true})); }catch(e){ PARTIDO.roster=[]; }
   } else { PARTIDO.roster=[]; }
-  pintarRosterPartido();
+  pintarConvocatoria();
 }
-function pintarRosterPartido(){
-  const cont=$('#pa-roster'); if(!cont) return;
-  if(!PARTIDO.roster.length){ cont.innerHTML='<p class="xs muted" style="margin-top:10px">Sin plantel precargado: agregarás las jugadoras dentro del scouting.</p>'; return; }
-  cont.innerHTML=`<div class="xs muted" style="margin-top:10px">${PARTIDO.roster.length} jugadora(s) se cargarán:</div>
-    <div class="row wrap" style="gap:6px;margin-top:6px">${PARTIDO.roster.map(j=>`<span class="pill gray">${j.dorsal?('#'+esc(j.dorsal)+' '):''}${esc(j.nombre)}</span>`).join('')}</div>`;
+async function agregarCatConvocatoria(id){
+  if(!id) return;
+  const c=STATE.categorias.find(x=>String(x.id)===String(id)); if(!c) return;
+  const cont=$('#pa-conv'); const hint=document.createElement('div'); // feedback breve
+  try{ const r=await api('jugadorasList',{categoriaId:id});
+    const existentes=new Set(PARTIDO.roster.map(j=>String(j.id)));
+    (r.items||[]).forEach(j=>{ if(!existentes.has(String(j.id))) PARTIDO.roster.push({...j,_catId:id,_cat:c.nombre,sel:true}); });
+  }catch(e){ toast(e.message,'bad'); }
+  pintarConvocatoria();
+}
+function toggleConv(idx,val){ if(PARTIDO.roster[idx]) PARTIDO.roster[idx].sel=val; actualizarContadorConv(); }
+function actualizarContadorConv(){ const n=PARTIDO.roster.filter(j=>j.sel).length; const el=$('#pa-conv-n'); if(el) el.textContent=n; }
+function pintarConvocatoria(){
+  const cont=$('#pa-conv'); if(!cont) return;
+  if(!PARTIDO.catId && !PARTIDO.roster.length){
+    cont.innerHTML='<p class="xs muted" style="margin-top:10px">Elige una categoría para cargar su plantel, o inicia sin plantel y agrega jugadoras dentro del scouting.</p>'; return;
+  }
+  // agrupar por categoría de origen
+  const grupos={}; PARTIDO.roster.forEach((j,i)=>{ const k=j._cat||'Plantel'; (grupos[k]=grupos[k]||[]).push(i); });
+  // categorías que aún puede agregar (las suyas, menos las ya cargadas)
+  const cargadas=new Set(PARTIDO.roster.map(j=>String(j._catId)));
+  const otras=STATE.categorias.filter(c=>!cargadas.has(String(c.id)));
+  let h=`<div class="section-title" style="margin:14px 0 6px">Convocatoria <span class="badge-n" id="pa-conv-n">${PARTIDO.roster.filter(j=>j.sel).length}</span></div>`;
+  if(!PARTIDO.roster.length){ h+='<p class="xs muted">Este plantel no tiene jugadoras aún.</p>'; }
+  Object.keys(grupos).forEach(k=>{ h+=`<div class="xs muted" style="margin:8px 2px 2px;font-weight:700">${esc(k)}</div>`;
+    grupos[k].forEach(i=>{ const j=PARTIDO.roster[i];
+      h+=`<label class="checkline"><input type="checkbox" ${j.sel?'checked':''} onchange="toggleConv(${i},this.checked)">
+        <span class="cl-t">${j.dorsal?('#'+esc(j.dorsal)+' '):''}${esc(j.nombre)}${j.posicion?(' · '+esc(j.posicion)):''}</span></label>`;
+    });
+  });
+  if(otras.length){ h+=`<div class="row" style="gap:6px;margin-top:10px"><select id="pa-otracat" style="flex:1"><option value="">+ Agregar jugadoras de otra categoría…</option>
+    ${otras.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('')}</select>
+    <button class="btn ghost sm" onclick="agregarCatConvocatoria($('#pa-otracat').value)">Agregar</button></div>`; }
+  cont.innerHTML=h;
 }
 function iniciarScouting(){
   const cat=(($('#pa-cat')&&$('#pa-cat').value)||PARTIDO.catTexto||'').trim();
   const rival=(($('#pa-riv')&&$('#pa-riv').value)||PARTIDO.rival||'').trim();
-  const players=PARTIDO.roster.map(j=>({num:j.dorsal||'',name:j.nombre,pos:POS_SEVA[j.posicion]||'Punta'}));
-  const handoff={players,meta:{rival,cat,fecha:PARTIDO.fecha,categoriaId:PARTIDO.catId||''},histUrl:LS.api,token:LS.token,club:'CVC'};
+  const conv=PARTIDO.roster.filter(j=>j.sel);
+  const players=conv.map(j=>({num:j.dorsal||'',name:j.nombre,pos:POS_SEVA[j.posicion]||'Punta'}));
+  const catLabel=cat+(PARTIDO.tipo?(' · '+PARTIDO.tipo):'');
+  const handoff={players,meta:{rival,cat:catLabel,tipo:PARTIDO.tipo,fecha:PARTIDO.fecha,categoriaId:PARTIDO.catId||''},histUrl:LS.api,token:LS.token,club:'CVC'};
   try{ localStorage.setItem('cvc_seva_handoff',JSON.stringify(handoff)); }catch(e){}
   // SEVA vive en el mismo repo (seva.html). Solo una URL externa si el admin puso una https.
   let url='seva.html';
@@ -1413,7 +1489,7 @@ function vistaMas(m){
       <div><div class="tt" style="font-weight:800">${esc(u.nombre)}</div><div class="ss">@${esc(u.usuario)} · ${esc(u.rol)}</div></div></div></div>
     <div class="section-title">Ayuda</div>
     <div class="card">
-      <button class="btn accent block" style="margin-bottom:8px" onclick="abrirTour()">▶ Tutorial animado (según tu rol)</button>
+      <p class="xs muted" style="margin:0 0 8px">La <b>Capacitación</b> paso a paso está en la pantalla de <b>Inicio</b>.</p>
       <button class="btn ghost block" style="margin-bottom:8px" onclick="irA('ayuda')">📖 ¿Cómo funciona? (guía)</button>
       <button class="btn ia-btn block" onclick="abrirAsistente()">${ICON_IA_SM} Abrir Asistente IA</button>
     </div>
@@ -1466,32 +1542,67 @@ async function doCambiarClave(){
   const r=await api('cambiarClave',{claveActual:$('#cc-a').value,claveNueva:$('#cc-n').value});
   toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad'); if(r.ok)cerrarModal();
 }
-async function abrirMisCategorias(){
-  modal('Mis categorías a cargo',`<p class="sm muted">Marca las categorías que diriges. Solo verás esas (o marca "Todas").</p>
-    <div id="mc-cont"><div class="spin"></div></div>
-    <button class="btn block" style="margin-top:10px" onclick="guardarMisCategorias(this)">Guardar</button>`);
-  try{ const r=await api('categoriasTodas'); const cats=r.items||[];
-    const mias=STATE.user.categorias; const todas=mias==='TODAS'; const cont=$('#mc-cont'); if(!cont) return;
-    cont.innerHTML = cats.length?(`<label class="checkline"><input type="checkbox" id="mc-todas" ${todas?'checked':''} onchange="document.querySelectorAll('.mc-c').forEach(c=>c.disabled=this.checked)"><span class="cl-t">Todas</span></label>`+
-      cats.map(c=>`<label class="checkline"><input type="checkbox" class="mc-c" value="${c.id}" ${(!todas&&Array.isArray(mias)&&mias.indexOf(String(c.id))>=0)?'checked':''} ${todas?'disabled':''}><span class="cl-t">${esc(c.nombre)}${c.ambito?(' · '+esc(c.ambito)):''}</span></label>`).join(''))
-      : emptyBox('Aún no hay categorías. Pide al admin que cargue las estándar (U9–U19, Mayores).');
-  }catch(e){ const c=$('#mc-cont'); if(c) c.innerHTML='<p class="sm" style="color:var(--bad)">'+esc(e.message)+'</p>'; }
+/* --- Selector de categorías reutilizable (Club / Academia / Otro) --- */
+let PICK={todas:[],sel:[],onGuardar:null};
+function pickerCatsHTML(todas,sel){
+  const set=new Set((sel||[]).map(String));
+  const grp=(titulo,arr)=> arr.length?(`<div class="section-title" style="margin:12px 2px 6px">${titulo}</div>`+
+    arr.map(c=>`<label class="checkline"><input type="checkbox" class="pk-c" value="${c.id}" ${set.has(String(c.id))?'checked':''}><span class="cl-t">${esc(c.nombre)}${c.nivel?(' · '+esc(c.nivel)):''}</span></label>`).join('')):'';
+  const club=todas.filter(c=>c.ambito==='Club'), acad=todas.filter(c=>c.ambito==='Academia'), otros=todas.filter(c=>c.ambito!=='Club'&&c.ambito!=='Academia');
+  return grp('Club',club)+grp('Academia',acad)+grp('Otras',otros)+
+    `<div class="row" style="margin-top:12px;gap:6px"><input id="pk-otro" placeholder="Otra categoría…" style="flex:1">
+       <button class="btn ghost sm" onclick="pkAgregarOtro(this)">+ Agregar</button></div>`;
 }
-async function guardarMisCategorias(btn){
-  const todas=$('#mc-todas')&&$('#mc-todas').checked;
-  const cats=todas?'TODAS':[...document.querySelectorAll('.mc-c:checked')].map(c=>c.value);
+async function abrirPickerCategorias(titulo, selActuales, onGuardar){
+  PICK.sel = (selActuales==='TODAS')?[]:(Array.isArray(selActuales)?selActuales.map(String):[]);
+  PICK.onGuardar=onGuardar;
+  modal(titulo,`<p class="sm muted">Marca las categorías. Agrega una nueva con "Otra" si no está en la lista.</p>
+    <label class="checkline"><input type="checkbox" id="pk-todas" ${selActuales==='TODAS'?'checked':''} onchange="document.querySelectorAll('.pk-c,#pk-otro').forEach(x=>x.disabled=this.checked)"><span class="cl-t"><b>Todas</b></span></label>
+    <div id="pk-cont"><div class="spin"></div></div>
+    <button class="btn block" style="margin-top:12px" onclick="pkGuardar(this)">Guardar</button>`);
+  await pkRecargar();
+  if($('#pk-todas')&&$('#pk-todas').checked) document.querySelectorAll('.pk-c,#pk-otro').forEach(x=>x.disabled=true);
+}
+async function pkRecargar(){
+  try{ const r=await api('categoriasTodas'); PICK.todas=r.items||[]; }catch(e){ PICK.todas=[]; }
+  const cont=$('#pk-cont'); if(cont) cont.innerHTML=pickerCatsHTML(PICK.todas,PICK.sel);
+}
+async function pkAgregarOtro(btn){
+  const inp=$('#pk-otro'); const nombre=(inp&&inp.value||'').trim(); if(!nombre){ toast('Escribe el nombre','bad'); return; }
+  PICK.sel=[...document.querySelectorAll('.pk-c:checked')].map(c=>c.value);
+  btn.disabled=true;
+  try{ const r=await api('categoriaOtro',{nombre});
+    if(!r.ok){ toast(r.error,'bad'); return; }
+    if(r.id) PICK.sel.push(String(r.id));
+    await cargarCategorias(); await pkRecargar();
+  }catch(e){ toast(e.message,'bad'); } finally{ btn.disabled=false; }
+}
+async function pkGuardar(btn){
+  const todas=$('#pk-todas')&&$('#pk-todas').checked;
+  const sel=todas?'TODAS':[...document.querySelectorAll('.pk-c:checked')].map(c=>c.value);
   btn.disabled=true; btn.textContent='Guardando…';
-  try{ const r=await api('usuarioCategorias',{categorias:cats});
-    if(!r.ok){ toast(r.error,'bad'); btn.disabled=false; btn.textContent='Guardar'; return; }
+  try{ await PICK.onGuardar(sel); }catch(e){ toast(e.message,'bad'); btn.disabled=false; btn.textContent='Guardar'; }
+}
+async function abrirMisCategorias(){
+  abrirPickerCategorias('Mis categorías a cargo', STATE.user.categorias, async(sel)=>{
+    const r=await api('usuarioCategorias',{categorias:sel});
+    if(!r.ok){ toast(r.error,'bad'); return; }
     STATE.user=r.usuario; await cargarCategorias(); toast(r.mensaje,'ok'); cerrarModal(); renderApp();
-  }catch(e){ toast(e.message,'bad'); btn.disabled=false; btn.textContent='Guardar'; }
+  });
 }
 /* --- Categorías --- */
 async function abrirCategorias(){
   modal('Categorías',`<div id="cat-cont"><div class="spin"></div></div>
     <button class="btn block" style="margin-top:10px" onclick="editarCategoria()">+ Nueva categoría</button>
-    <button class="btn ghost block sm" style="margin-top:8px" onclick="sembrarCategorias(this)">⚡ Cargar categorías estándar (U9–U19, Mayores)</button>`);
+    <button class="btn ghost block sm" style="margin-top:8px" onclick="sembrarCategorias(this)">⚡ Cargar categorías oficiales (U13–U19, Mayores + Academia)</button>
+    <button class="btn ghost block sm" style="margin-top:6px" onclick="repararCategorias(this)">🧹 Unificar categorías duplicadas</button>`);
   pintarCategorias();
+}
+async function repararCategorias(btn){
+  btn.disabled=true; btn.textContent='Revisando…';
+  try{ const r=await api('categoriasReparar'); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad');
+    if(r.ok){ await cargarCategorias(); abrirCategorias(); }
+  }catch(e){ toast(e.message,'bad'); } finally{ btn.disabled=false; }
 }
 async function sembrarCategorias(btn){
   btn.disabled=true; btn.textContent='Cargando…';
@@ -1508,7 +1619,7 @@ async function pintarCategorias(){
 }
 function editarCategoria(id){
   const c=id?STATE.categorias.find(x=>String(x.id)===String(id)):{};
-  const ambitos=['Club','Academia']; const niveles=['','Básico','Intermedio','Competitivo'];
+  const ambitos=['Club','Academia','Otro']; const niveles=['','Básico','Intermedio','Avanzado','Competitivo'];
   modal(id?'Editar categoría':'Nueva categoría',`
     <div class="field"><label>Nombre</label><input id="cat-nom" value="${esc(c.nombre||'')}" placeholder="Escribe: U13, Mayores, Básico…"></div>
     <div class="row"><div class="grow"><label>Ámbito</label><select id="cat-amb"><option value="">—</option>${ambitos.map(a=>`<option ${c.ambito===a?'selected':''}>${a}</option>`).join('')}</select></div>
@@ -1715,7 +1826,7 @@ function tourContenido(){
   S.push({ic:'📌',t:'Tareas y comentarios',d:'Recibe <b>tareas y comentarios</b> de la dirigencia o gerencia, y márcalas como hechas.',m:mockTarea()});
   if(u.esAdmin) S.push({ic:'🔑',t:'Usuarios y permisos',d:'Aprueba cuentas nuevas, define qué ve cada persona y controla los dispositivos.',m:mockUsuarios()});
   S.push({ic:'🦉',t:'El Búho (asistente IA)',d:'El botón flotante te ayuda con dudas de la app y de vóley, y <b>lee tus hojas</b> desde una foto.',m:mockIA()});
-  S.push({ic:'🎉',t:'¡Listo para empezar!',d:'Explora con confianza. Puedes volver a ver este tutorial cuando quieras desde Inicio o Más.',m:mockFin()});
+  S.push({ic:'🎉',t:'¡Listo para empezar!',d:'Explora con confianza. Puedes volver a ver esta capacitación cuando quieras desde <b>Inicio</b>.',m:mockFin()});
   return S;
 }
 function abrirTour(){
