@@ -414,7 +414,7 @@ async function boot(){
 }
 function aplicarBootstrap(s){
   STATE.user=s.usuario; if(s.config)STATE.config=s.config; STATE.categorias=s.categorias||[];
-  STATE.tareasPendientes=s.tareasPendientes||0;
+  STATE.tareasPendientes=s.tareasPendientes||0; STATE.backendVersion=s.version||STATE.backendVersion||'?';
   try{ if(s.iaConfigurada!==undefined) IA.configurada=s.iaConfigurada; }catch(e){}
   aplicarTema();
 }
@@ -1682,19 +1682,29 @@ async function abrirMisCategorias(){
 }
 /* --- Categorías --- */
 async function abrirCategorias(){
-  modal('Categorías',`<div id="cat-cont"><div class="spin"></div></div>
+  modal('Categorías',`<div id="cat-ver" class="xs" style="margin:-4px 0 10px;padding:7px 10px;border-radius:8px;background:var(--surface2,#eef1f4)">
+      Backend: <b>${esc(STATE.backendVersion||'?')}</b> · <button class="link" onclick="probarConexion()">Verificar</button></div>
+    <div id="cat-cont"><div class="spin"></div></div>
     <button class="btn block" style="margin-top:10px" onclick="editarCategoria()">+ Nueva categoría</button>
     <button class="btn ghost block sm" style="margin-top:8px" onclick="sembrarCategorias(this)">⚡ Cargar categorías oficiales (U13–U19, Mayores + Academia)</button>
     <button class="btn ghost block sm" style="margin-top:6px" onclick="repararCategorias(this)">🧹 Unificar categorías duplicadas</button>
     <button class="btn danger block sm" style="margin-top:6px" onclick="resetCategorias(this)">♻️ Reiniciar: dejar SOLO las oficiales</button>`);
   pintarCategorias();
 }
+async function probarConexion(){
+  try{ const r=await api('ping'); const v=(r&&r.version)||'desconocida';
+    STATE.backendVersion=v; const el=$('#cat-ver'); if(el) el.innerHTML=`Backend: <b>${esc(v)}</b> · <span style="color:var(--ok)">conectado ✓</span>`;
+    toast('Backend activo: '+v,'ok');
+  }catch(e){ toast('No responde el backend: '+e.message,'bad'); }
+}
 async function resetCategorias(btn){
-  if(!confirm('Esto desactivará TODAS las categorías actuales y dejará solo las oficiales (U13, U15, U17, U19, MAYORES + Básico, Intermedio, Avanzado). ¿Continuar?')) return;
+  if(!confirm('Esto BORRA todas las categorías actuales y deja solo las oficiales (U13, U15, U17, U19, MAYORES + Básico, Intermedio, Avanzado). ¿Continuar?')) return;
   btn.disabled=true; btn.textContent='Reiniciando…';
-  try{ const r=await api('categoriasReset'); toast(r.ok?r.mensaje:r.error,r.ok?'ok':'bad');
-    if(r.ok){ await cargarCategorias(); abrirCategorias(); }
-  }catch(e){ toast(e.message,'bad'); } finally{ btn.disabled=false; }
+  try{ const r=await api('categoriasReset');
+    if(!r.ok){ toast(r.error||'Error','bad'); btn.disabled=false; btn.textContent='♻️ Reiniciar: dejar SOLO las oficiales'; return; }
+    LCACHE.clear(''); // limpia toda la caché local
+    await cargarCategorias(); toast(r.mensaje,'ok'); abrirCategorias();
+  }catch(e){ toast(e.message,'bad'); btn.disabled=false; }
 }
 async function repararCategorias(btn){
   btn.disabled=true; btn.textContent='Revisando…';
